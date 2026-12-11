@@ -1,0 +1,33 @@
+# Visual Studio build artifacts & user-specific files
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.VC.db
+*.VC.opendb
+x64/
+x86/
+Debug/
+Release/
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.tlog
+*.lastbuildstate
+*.log
+
+# Python virtual environments & cache
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+
+# Generated large data files (uncomment if team only tracks generator script & final CSVs)
+# data/*.tsp
