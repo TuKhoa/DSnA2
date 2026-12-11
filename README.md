@@ -1,6 +1,6 @@
 # Tiểu Luận Giải Thuật 2 — Đề 2: Người Bán Hàng (TSP)
 
-Repo làm việc chung cho **nhóm 3 thành viên** thực hiện đề tài **Người bán hàng (Traveling Salesperson Problem - TSP)** theo chuẩn **Visual Studio C++17** (hiện thực & đo đạc 6 giải thuật) kết hợp **Python** (sinh dữ liệu test & vẽ đồ thị).
+Repo làm việc chung cho nhóm thực hiện đề tài **Người bán hàng (Traveling Salesperson Problem - TSP)**.
 
 ---
 
@@ -26,11 +26,11 @@ tsp-team-repo/
 
 ## 2. Tài liệu bắt buộc đọc trước khi bắt đầu
 
-1. [Tổng quan yêu cầu đề bài](docs/01_TONG_QUAN_YEU_CAU.md) — Toàn bộ yêu cầu chung + Đề 2 + quy trình C++ → CSV → Python.
-2. [Kế hoạch & Phân công 27 công việc](docs/02_KE_HOACH_VA_PHAN_CONG.md) — Danh sách đánh số từ 1 đến 27 và nhiệm vụ chi tiết của TV1, TV2, TV3.
+1. [Tổng quan yêu cầu đề bài](docs/01_TONG_QUAN_YEU_CAU.md) — Toàn bộ yêu cầu chung + quy trình C++ → CSV → Python.
+2. [Kế hoạch & Phân công việc](docs/02_KE_HOACH_VA_PHAN_CONG.md) — Danh sách đánh số từ 1 đến 27 và nhiệm vụ chi tiết của các thành viên.
 3. [Kế hoạch thiết kế Data Test](docs/03_KE_HOACH_DATA_TEST.md) — Các mức kích thước $n$, dữ liệu ngẫu nhiên Euclid 2D, Worst-Case và Non-Metric.
-4. [Hướng dẫn Liêm chính học thuật & Vấn đáp](docs/04_HUONG_DAN_VAN_DAP_LIEM_CHINH.md) — Hồ sơ nộp kèm và checklist ôn vấn đáp.
-5. [Đề cương Báo cáo](report/DE_CUONG_BAO_CAO.md) — Khung báo cáo chuẩn để 3 thành viên điền nội dung.
+4. [Hướng dẫn Liêm chính học thuật & Vấn đáp](docs/04_HUONG_DAN_VAN_DAP_LIEM_CHINH.md) — Hồ sơ nộp kèm và checklist vấn đáp.
+5. [Đề cương Báo cáo](report/DE_CUONG_BAO_CAO.md) — Khung báo cáo tham khảo.
 
 ---
 
@@ -50,8 +50,8 @@ python scripts/generate_data.py
 1. Mở file `TSP_Project.sln` bằng **Visual Studio 2022** (hoặc mới hơn).
 2. Chọn cấu hình:
    - Khi lập trình & kiểm thử: có thể dùng `Debug | x64`.
-   - **Khi chạy đo thời gian thực nghiệm (BẮT BUỘC)**: chuyển thanh công cụ sang **`Release | x64`** (bật tối ưu `/O2`). Không bao giờ lấy số liệu thời gian ở chế độ `Debug`.
-3. Chạy kiểm thử tính đúng:
+   - **Khi chạy đo thời gian thực nghiệm (BẮT BUỘC)**: chuyển thanh công cụ sang **`Release | x64`** (bật tối ưu `/O2`). Không lấy số liệu thời gian ở chế độ `Debug`.
+3. Chạy kiểm thử tính đúng đắn:
    ```cmd
    x64\Release\TSP_Project.exe --test
    ```
