@@ -127,15 +127,13 @@ Mỗi nút trong quét đủ $m$ ứng viên, kể cả đỉnh đã thăm. Do �
 
 ```text
 LANG_GIENG_GAN_NHAT(D)
-    đường ← [0], đã_thăm ← {0}, tổng ← 0
-    trong khi đường có ít hơn n đỉnh
-        u ← cuối(đường), gần_nhất ← rỗng, ngắn_nhất ← +∞
-        với v từ 1 đến n − 1 theo thứ tự tăng
-            nếu v chưa được thăm và D[u, v] < ngắn_nhất
-                gần_nhất ← v
-                ngắn_nhất ← D[u, v]
-        thêm gần_nhất vào đường và đánh dấu đỉnh đó
-        tổng ← tổng + ngắn_nhất
+    đường ← [0], còn_lại ← [1, …, n − 1], tổng ← 0
+    trong khi còn_lại chưa rỗng
+        u ← cuối(đường)
+        v ← đỉnh đầu tiên trong còn_lại có D[u, v] nhỏ nhất
+        tổng ← tổng + D[u, v]
+        thêm v vào đường
+        xóa v khỏi còn_lại, giữ thứ tự các đỉnh khác
     trả về (đường, tổng + D[cuối(đường), 0])
 ```
 
@@ -148,13 +146,13 @@ LANG_GIENG_GAN_NHAT(D)
 | 2 | Chỉ còn đỉnh 3, chi phí 5 | 2 → 3 | 9 |
 | 3 | Quay lại điểm xuất phát | 3 → 0 | 13 |
 
-**Tính đúng và giới hạn.** Sau $k$ lần chọn, đường đi có $k+1$ đỉnh phân biệt và bắt đầu tại 0. Khi $k<n-1$, đồ thị đầy đủ với trọng số hữu hạn bảo đảm có ít nhất một ứng viên. Vòng quét giữ lại ứng viên ngắn nhất đã gặp và bỏ qua các đỉnh đã thăm. Sau $n-1$ lần chọn, cạnh về 0 tạo thành chu trình Hamilton hợp lệ. Trong ví dụ, chọn cạnh $1\to 2$ có chi phí 2 khiến bước kế tiếp phải dùng cạnh $2\to 3$ có chi phí 5. Hành trình tham lam dài 13, trong khi tối ưu là 12. Sai lệch tính tay bằng $100(13-12)/12\approx 8{,}33\%$. Một lựa chọn rẻ nhất tại chỗ có thể dẫn đến tổng chi phí lớn hơn.
+**Tính đúng và giới hạn.** Sau $k$ lần chọn, đường đi có $k+1$ đỉnh phân biệt và bắt đầu tại 0. Khi $k<n-1$, đồ thị đầy đủ với trọng số hữu hạn bảo đảm có ít nhất một ứng viên. `iota` tạo danh sách đỉnh chưa thăm theo thứ tự tăng dần. `min_element` chọn đỉnh đầu tiên có khoảng cách nhỏ nhất. `erase` loại đỉnh vừa chọn và giữ nguyên thứ tự tương đối của các đỉnh còn lại. Vì vậy mỗi đỉnh được chọn đúng một lần và khi hòa, đỉnh có chỉ số nhỏ nhất được ưu tiên. Sau $n-1$ lần chọn, cạnh về 0 tạo thành chu trình Hamilton hợp lệ. Trong ví dụ, chọn cạnh $1\to 2$ có chi phí 2 khiến bước kế tiếp phải dùng cạnh $2\to 3$ có chi phí 5. Hành trình tham lam dài 13, trong khi tối ưu là 12. Sai lệch tính tay bằng $100(13-12)/12\approx 8{,}33\%$. Một lựa chọn rẻ nhất tại chỗ có thể dẫn đến tổng chi phí lớn hơn.
 
-**Độ phức tạp.** Có $n-1$ lượt, mỗi lượt kiểm tra $n-1$ cờ. Số lần so trọng số giảm dần từ $n-1$ đến 1. Tổng số phép so sánh theo quy ước bộ đếm là
+**Độ phức tạp.** Khi còn $k$ đỉnh, việc tìm phần tử nhỏ nhất cần $k-1$ lần so sánh trọng số. Tổng số phép so sánh trong cả hành trình là
 
-$$C(n)=(n-1)^2+\sum_{k=1}^{n-1}k=(n-1)^2+\frac{n(n-1)}{2}.$$
+$$C(n)=\sum_{k=1}^{n-1}(k-1)=\frac{(n-1)(n-2)}{2}.$$
 
-Mỗi lần cải thiện ứng viên tốn thời gian hằng số. Dù thứ tự trọng số thay đổi, số lượt quét vẫn cố định. Thời gian tốt nhất, trung bình và xấu nhất đều là $\Theta(n^2)$, đồng thời thuộc $O(n^2)$ và $\Omega(n^2)$. Bộ nhớ phụ cho cờ và hành trình là $\Theta(n)$ ở cả ba trường hợp, tổng cộng $\Theta(n^2)$ khi tính cả đầu vào.
+Xóa một phần tử trong vector dịch tối đa $k-1$ đỉnh phía sau sang trái. Tổng số lần dịch thuộc $O(n^2)$. Riêng số so sánh đã có cận dưới $\Omega(n^2)$, nên thời gian tốt nhất, trung bình và xấu nhất đều là $\Theta(n^2)$. Danh sách đỉnh còn lại và hành trình cần $\Theta(n)$ bộ nhớ phụ. Tổng bộ nhớ gồm cả ma trận là $\Theta(n^2)$.
 
 ### 2.5. Giải thuật gần đúng 2: Cải thiện cục bộ 2-opt *(TV2)*
 - Ý tưởng loại bỏ 2 cạnh cắt nhau $(a, b), (c, d)$ thay bằng $(a, c), (b, d)$ và đảo đoạn ở giữa, Mã giả, Chạy tay, Chứng minh hội tụ (mỗi bước giảm nghiêm ngặt tổng độ dài hữu hạn trạng thái), Độ phức tạp $O(n^2)$ mỗi vòng cải thiện.
@@ -173,12 +171,12 @@ Mỗi lần gọi đặt lại `OpCounter` và sao chép số đếm vào kết 
 
 | Trường | Vét cạn | Nearest Neighbor |
 |---|---|---|
-| `comparisons` | Kiểm tra đủ đỉnh, kiểm tra cờ và so chi phí với kỷ lục | Kiểm tra cờ và so trọng số của đỉnh chưa thăm |
-| `assignments` | Khởi tạo, cập nhật chi phí, thêm và bỏ đỉnh, đổi cờ, ghi kỷ lục và từng đỉnh được sao chép | Khởi tạo, đặt lại và thay ứng viên, thêm đỉnh, đánh dấu, cộng chi phí |
+| `comparisons` | Kiểm tra đủ đỉnh, kiểm tra cờ và so chi phí với kỷ lục | So trọng số trong hàm so sánh của `min_element` |
+| `assignments` | Khởi tạo, cập nhật chi phí, thêm và bỏ đỉnh, đổi cờ, ghi kỷ lục và từng đỉnh được sao chép | Khởi tạo danh sách, đỉnh đầu và chi phí, cập nhật chi phí, thêm đỉnh, giảm kích thước danh sách và dịch từng phần tử sau vị trí xóa |
 | `recursive_calls` | Mỗi lần vào hàm duyệt, kể cả gốc | 0 |
 | `extra_steps` | 0 | 0 |
 
-Ví dụ 4 đỉnh có $1+3+6+6=16$ lời gọi Vét cạn. Trong đó 10 nút trong quét 3 ứng viên và 6 lá so kỷ lục, nên số so sánh là $16+10\cdot 3+6=52$. Nearest Neighbor có $3^2+3+2+1=15$ phép so sánh. Đây là các giá trị suy ra từ mã để kiểm thử bộ đếm.
+Ví dụ 4 đỉnh có $1+3+6+6=16$ lời gọi Vét cạn. Trong đó 10 nút trong quét 3 ứng viên và 6 lá so kỷ lục, nên số so sánh là $16+10\cdot 3+6=52$. Nearest Neighbor so sánh $2+1+0=3$ lần. Mỗi lượt đều xóa phần tử đầu nên có $2+1+0=3$ lần dịch. Tổng số phép gán là $5+3\cdot 3+3+1=18$, gồm 5 lần khởi tạo, 3 cập nhật mỗi lượt, 3 lần dịch và 1 lần cộng cạnh về 0.
 
 Vét cạn kiểm tra đồng hồ đơn điệu tại gốc, sau mỗi 1.024 lời gọi tiếp theo và trước khi trả kết quả. Khi quá hạn, chương trình giữ các bộ đếm, đặt `timed_out=true`, `valid=false`, xóa hành trình tạm và đặt chi phí bằng vô cùng. Khi ghi CSV, giá trị chi phí không hữu hạn được mã hóa bằng `-1`. Chỉ chọn OPT từ thuật toán chính xác có `valid=true` và `timed_out=false`. Giá trị `gap_percent=-1` biểu thị thiếu cơ sở tính tỉ lệ, kể cả khi OPT bằng 0.
 
@@ -190,7 +188,7 @@ Hàm đối chứng dùng `std::next_permutation` rồi cộng lại từng cạ
 
 Khi ghép đủ mã, bộ kiểm thử còn kiểm tra hành trình của từng thuật toán, so Held–Karp và Nhánh cận với đáp án đối chứng, kiểm tra 2-opt không làm tăng chi phí ban đầu của Nearest Neighbor và chỉ áp dụng cận $2\,OPT$ cho MST trên dữ liệu metric. Trạng thái `PENDING` cho biết hàm chỉ trả kết quả rỗng trên toàn bộ mẫu. Các mẫu kiểm thử tính đúng này phục vụ kiểm tra mã trước khi đo thực nghiệm.
 
-**Kết quả kiểm thử riêng TV1.** Bản C++17 biên dịch bằng Visual Studio Community 2026, MSVC v145, Release x64, `/O2` đạt 91 kiểm tra, 0 lỗi. Trong đó 72 kiểm tra đối chiếu hai thuật toán trên 36 đồ thị, 19 kiểm tra còn lại xét ví dụ, bộ đếm, dữ liệu biên, đọc đầu vào và xử lý quá hạn. Bốn hàm Held–Karp, Nhánh cận, 2-opt và MST đều trả kết quả rỗng ở phiên bản này, nên chưa thể xác nhận kết quả tích hợp. Cấu hình trên dùng cho kiểm thử TV1. Phần thực nghiệm cần ghi riêng môi trường đo thực tế của nhóm.
+**Kết quả kiểm thử riêng TV1.** Bản C++17 biên dịch bằng Visual Studio Community 2026, MSVC v145, Release x64, `/O2` đạt 127 kiểm tra, 0 lỗi. Trên 36 đồ thị có 72 kiểm tra lời giải và 36 kiểm tra số lần so sánh của Nearest Neighbor. 19 kiểm tra còn lại xét ví dụ, bộ đếm, dữ liệu biên, đọc đầu vào và xử lý quá hạn. Bốn hàm Held–Karp, Nhánh cận, 2-opt và MST đều trả kết quả rỗng ở phiên bản này, nên chưa thể xác nhận kết quả tích hợp. Cấu hình trên dùng cho kiểm thử TV1. Phần thực nghiệm cần ghi riêng môi trường đo thực tế của nhóm.
 
 ---
 
