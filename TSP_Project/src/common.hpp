@@ -1,6 +1,7 @@
 #pragma once
 
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -46,21 +47,34 @@ struct TSPResult {
     bool timed_out = false;
 };
 
-// Tính tổng độ dài chu trình và kiểm tra tính hợp lệ của tour
+inline bool valid_distance_matrix(const Graph& g) {
+    if (g.n <= 0 || g.dist.size() != static_cast<size_t>(g.n)) return false;
+    for (int u = 0; u < g.n; ++u) {
+        if (g.dist[u].size() != g.dist.size() || g.dist[u][u] != 0.0) return false;
+        for (double distance : g.dist[u]) {
+            if (!std::isfinite(distance) || distance < 0.0) return false;
+        }
+    }
+    return true;
+}
+
+// Kiểm tra hai đầu mút trước khi tra ma trận, kể cả cạnh khép chu trình.
 inline bool verify_tour(const Graph& g, const std::vector<int>& tour, double reported_cost, double eps = 1e-6) {
-    if (static_cast<int>(tour.size()) != g.n || g.n <= 0) return false;
+    if (g.n <= 0 || tour.size() != static_cast<size_t>(g.n) || tour.front() != 0 ||
+        g.dist.size() != tour.size() || !std::isfinite(reported_cost) || reported_cost < 0.0) {
+        return false;
+    }
     std::vector<bool> seen(g.n, false);
     double actual = 0.0;
     for (int i = 0; i < g.n; ++i) {
         int u = tour[i];
         int v = tour[(i + 1) % g.n];
-        if (u < 0 || u >= g.n || seen[u]) return false;
+        if (u < 0 || u >= g.n || v < 0 || v >= g.n || seen[u] ||
+            g.dist[u].size() != tour.size()) return false;
         seen[u] = true;
         actual += g.dist[u][v];
     }
-    double diff = actual - reported_cost;
-    if (diff < 0) diff = -diff;
-    return diff <= eps * (1.0 + (actual > 1.0 ? actual : 1.0));
+    return std::isfinite(actual) && std::abs(actual - reported_cost) <= eps * (1.0 + std::abs(actual));
 }
 
 }  // namespace tsp

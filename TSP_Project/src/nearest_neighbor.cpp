@@ -1,25 +1,50 @@
 #include "algorithms.hpp"
 
+#include <limits>
+
 namespace tsp {
 
-// ============================================================================
-// [TV1] GIẢI THUẬT GẦN ĐÚNG 1: THAM LAM LÁNG GIỀNG GẦN NHẤT (NEAREST NEIGHBOR)
-// Hướng dẫn:
-// 1. Xuất phát từ đỉnh 0, đánh dấu visited[0] = true.
-// 2. Ở mỗi bước, chọn đỉnh chưa thăm v có g.dist[current][v] nhỏ nhất.
-// 3. Cộng dồn trọng số quay về đỉnh 0 ở cuối hành trình.
-// 4. Ghi nhận ops.comparisons và ops.assignments trong vòng lặp tìm min.
-// ============================================================================
 TSPResult solve_nearest_neighbor(const Graph& g, OpCounter& ops) {
     ops.reset();
-    TSPResult res;
-    res.algorithm = "NearestNeighbor";
+    TSPResult result;
+    result.algorithm = "NearestNeighbor";
+    if (!valid_distance_matrix(g)) return result;
 
-    // TODO (TV1): Cài đặt thuật toán Nearest Neighbor tại đây.
-    (void)g;
+    std::vector<bool> visited(g.n, false);
+    visited[0] = true;
+    result.tour.reserve(g.n);
+    result.tour.push_back(0);
+    ops.assignments = g.n + 3ULL;  // n cờ, đánh dấu 0, đỉnh đầu và chi phí ban đầu.
 
-    res.valid = false;
-    return res;
+    while (result.tour.size() < g.dist.size()) {
+        const int current = result.tour.back();
+        int nearest = -1;
+        double shortest = std::numeric_limits<double>::infinity();
+        ops.assignments += 3;
+
+        // Duyệt tăng dần và chỉ thay khi ngắn hơn để giữ đỉnh nhỏ nhất nếu hòa.
+        for (int v = 1; v < g.n; ++v) {
+            ++ops.comparisons;
+            if (visited[v]) continue;
+            ++ops.comparisons;  // Chỉ so trọng số của đỉnh chưa thăm.
+            if (g.dist[current][v] < shortest) {
+                nearest = v;
+                shortest = g.dist[current][v];
+                ops.assignments += 2;
+            }
+        }
+        result.tour.push_back(nearest);
+        visited[nearest] = true;
+        result.cost += shortest;
+        ops.assignments += 3;
+    }
+
+    // Tour chỉ lưu n đỉnh, chi phí tính cả cạnh quay về 0.
+    result.cost += g.dist[result.tour.back()][0];
+    ++ops.assignments;
+    result.valid = verify_tour(g, result.tour, result.cost);
+    result.ops = ops;
+    return result;
 }
 
 }  // namespace tsp
