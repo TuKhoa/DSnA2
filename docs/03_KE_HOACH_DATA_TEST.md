@@ -38,7 +38,7 @@ Tài liệu này quy định chuẩn dữ liệu đầu vào và quy trình đo 
    - **Cách sinh**: Xếp các thành phố thành từng cụm 3 đỉnh sát nhau (bán kính nội cụm ~2) đặt trên vòng tròn bán kính 450 (Euclid 2D — thỏa 100% bất đẳng thức tam giác). Khi đó mỗi đỉnh đều có 2 cạnh rất nhỏ trong cụm nên cận dưới 2 cạnh nhỏ nhất bị lỏng mạnh so với chi phí nhảy cụm thật, khiến Nhánh cận cắt tỉa kém và bùng nổ số nút mở rộng!
 2. **Worst-Case cho Nearest Neighbor (`wc_nn`)**:
    - **Kích thước**: `n = 6, 8, 10, 12, 14, 16, 18, 20` (8 mức, mỗi mức 5 lần).
-   - **Cách sinh**: Đặt các điểm trên trục 1D/2D theo cấu trúc bậc tăng dần khoảng cách (nhảy 2 phía với bước tăng $\times 2$) khiến tham lam chọn các bước nhỏ ở giữa trước rồi bị buộc phải đi cạnh quay đầu cực dài ở bước cuối, trong khi hành trình tối ưu chỉ đi tuần tự hai chiều.
+   - **Cách sinh**: Đặt đỉnh 0 ở gốc và các đỉnh còn lại luân phiên hai phía trên một trục, với độ lớn tọa độ tăng theo hệ số từ 1,8 đến 1,95. Hệ số dưới 2 khiến Nearest Neighbor ưu tiên đổi phía liên tiếp. Tour tối ưu trên đường thẳng có chi phí bằng hai lần khoảng cách giữa hai đầu mút.
 
 ### Bộ 3: Bộ minh họa Non-Metric (`non_metric`) — Minh họa giới hạn MST 2-Approx
 - **Kích thước**: `n = 6, 8, 10` (mỗi mức 5 lần).
@@ -59,10 +59,18 @@ random_euclid 10 1 10001 1
 342.1500 0.0000 ...
 ...
 ```
-*(Dòng 1 là metadata chú thích; dòng 2 là số đỉnh $n$; $n$ dòng tiếp theo là ma trận khoảng cách $n \times n$).*
+Tên file có dạng `<dataset_type>_n<ba chữ số>_r<run_id>.tsp`, ví dụ `random_euclid_n010_r1.tsp`. Sau dòng chú thích là một dòng metadata, một dòng số đỉnh $n$ và $n$ dòng ma trận khoảng cách. Script sinh 185 file theo mặc định và hỗ trợ `--output-dir` để chọn thư mục khác.
 
 ### Định dạng file số liệu thô `results/raw_results.csv`
 ```csv
 dataset_type,n,run_id,algorithm,cost,optimal_cost,gap_percent,time_ms,comparisons,assignments,recursive_calls,extra_steps,valid,timed_out
 ```
 - **Lưu ý đo thời gian cho $n$ nhỏ**: Với các thuật toán nhanh như Nearest Neighbor / 2-opt ở $n \le 20$, thời gian một lần chạy có thể $< 0.01$ ms. Chương trình C++ có thể lặp nội bộ $K$ lần (ví dụ $K = 200$ hoặc $1000$ khi $n \le 30$) rồi chia trung bình để `time_ms` chính xác mà vẫn giữ nguyên `OpCounter` của 1 lần chạy.
+
+### Định dạng file tổng hợp `results/summary.csv`
+
+```csv
+dataset_type,n,algorithm,total_runs,valid_runs,timed_out_runs,invalid_runs,time_ms_mean,time_ms_std,total_ops_mean,total_ops_std,cost_mean,cost_std,gap_percent_mean,gap_percent_std
+```
+
+Mỗi dòng gom các lượt có cùng `dataset_type`, `n` và `algorithm`. Cột `valid_runs` đếm tour hợp lệ hoàn thành trong thời hạn. Các cột thống kê dùng nhóm lượt này, với độ lệch chuẩn mẫu. Cột sai lệch chỉ tổng hợp những lượt có chi phí chuẩn dương. Ô mean để trống nếu thiếu mẫu. Ô std để trống nếu có ít hơn hai mẫu. CSV thô dùng `-1` để đánh dấu OPT hoặc sai lệch chưa xác định. Lượt trả tour lỗi vẫn xuất ra CSV thô và làm benchmark trả mã lỗi.
