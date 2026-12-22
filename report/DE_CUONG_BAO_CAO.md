@@ -379,6 +379,8 @@ Mỗi mức dùng 5 ma trận với `seed = 1000 * n + run_id`, tổng cộng 18
 ### 4.3. Biện luận kết quả *(TV3)*
 *(Ghi chú: Các nhận định dưới đây dựa trên đặc tính lý thuyết và cấu trúc thực nghiệm; nhóm sẽ bổ sung các con số đo thực tế từ `results/summary.csv` vào các vị trí `[...]` sau khi ghép đủ 6 thuật toán của cả 3 thành viên).*
 
+> **Ghi chú bàn giao TV3 về bộ nhớ Held–Karp.** Mốc khoảng 188 MB bên dưới cần đối chiếu với mã TV2 hiện tại. Do đỉnh 0 nằm ngoài bitmask, mỗi bảng có $(n-1)2^{n-1}$ ô. Với `double` 8 byte và `int` 4 byte trên MSVC x64, hai bảng `dp` và `parent` chiếm tổng cộng 25,5 MiB tại $n=18$ và 114 MiB tại $n=20$. Đây là dung lượng tính từ số ô hai bảng. Khi biện luận về cache, TV3 đối chiếu thêm dung lượng L3 của máy đo và kết quả thực nghiệm.
+
 1. **So khớp giữa số liệu thực nghiệm và đường lý thuyết**:
    - **Nhóm Chính xác**: Trên thang log, đường thực nghiệm của Vét cạn bám sát đường lý thuyết $c \cdot (n-1)!$ và nhanh chóng vượt ngưỡng thời gian thực tế quanh $n \approx 11\text{–}12$. Held–Karp có độ dốc ổn định theo $c \cdot n^2 \cdot 2^n$ tới $n = 20$ (`[... ms]` tại $n=20$).
    - **Nhánh cận (Average vs Worst-case)**: Trên dữ liệu `random_euclid`, nhờ cận trên tham lam và sắp xếp đỉnh kề, Nhánh cận cắt tỉa hiệu quả và thường nhanh hơn Held–Karp ở dải $n \approx 14\text{–}18$; tuy nhiên phương sai (`std`) rất lớn và ở $n=20$ có thể xuất hiện bộ test khó làm thời gian tăng vọt. Trên bộ `wc_bnb` (cụm 3 đỉnh rời rạc), số phép toán của Nhánh cận tăng gấp `[...]` lần so với ngẫu nhiên do cận dưới $2$-cạnh-nhỏ-nhất bị lỏng.
@@ -410,6 +412,7 @@ Mỗi mức dùng 5 ma trận với `seed = 1000 * n + run_id`, tổng cộng 18
 
 ### 5.3. Kê khai liêm chính học thuật & Sử dụng công cụ AI
 - **TV2** dùng OpenAI Codex để hỗ trợ hiện thực và kiểm thử Held–Karp, Best Improvement 2-opt, script sinh dữ liệu, benchmark và các mục 2.2, 2.5, 4.1. Số liệu nộp bài do nhóm đo trên bản tích hợp.
+- **Independent Code Review của TV2** có sử dụng ChatGPT để hỗ trợ rà soát mã nguồn, xác định ca kiểm thử bổ sung và đối chiếu kết quả kiểm thử. Bốn file lập trình TV2 đạt review.
 - **Nguồn số liệu**: Toàn bộ số liệu trong `results/raw_results.csv` và `results/summary.csv` được sinh và đo trực tiếp bởi nhóm thông qua `scripts/generate_data.py` và `TSP_Project.exe --benchmark` trên cấu hình máy đã khai báo.
 - **Công cụ AI đã sử dụng**: `[Ghi tên công cụ AI nhóm sử dụng, ví dụ: Antigravity / Gemini / Copilot]` — sử dụng để hỗ trợ gợi ý khung tổ chức repo, rà soát lỗi biên dịch C++17 trên Visual Studio MSVC, gợi ý cấu trúc script vẽ đồ thị `matplotlib` và chuẩn hóa định dạng Markdown báo cáo. Cả 3 thành viên cam kết đã tự kiểm chứng logic, tự giải thích được toàn bộ mã nguồn và các bước chứng minh toán học trong buổi vấn đáp.
 - **Hồ sơ nộp kèm**: Mã nguồn (`TSP_Project/src/`), script sinh dữ liệu (`scripts/generate_data.py`), script vẽ đồ thị (`scripts/plot_charts.py`), tệp số liệu thô (`results/raw_results.csv`, `results/summary.csv`) và các biểu đồ (`charts/`).
