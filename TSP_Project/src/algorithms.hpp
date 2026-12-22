@@ -4,7 +4,7 @@
 
 namespace tsp {
 
-// TV1: Giải thuật chính xác 1 — Vét cạn O((n-1)!)
+// TV1: Vét cạn xét (n-1)! hành trình, thời gian O(n!) khi quét mọi ứng viên.
 TSPResult solve_brute_force(const Graph& g, OpCounter& ops, double timeout_sec = 30.0);
 
 // TV1: Giải thuật gần đúng 1 — Tham lam Láng giềng gần nhất O(n^2)

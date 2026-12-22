@@ -7,39 +7,42 @@
 #include <iomanip>
 #include <sstream>
 #include <string>
+#include <utility>
 
 namespace tsp {
 
-// Đọc 1 file test .tsp theo định dạng chuẩn (dùng filesystem::path để hỗ trợ đường dẫn tiếng Việt Unicode)
-inline bool load_tsp_file(const std::filesystem::path& filepath, Graph& g) {
-    std::ifstream fin(filepath);
-    if (!fin.is_open()) return false;
-
+// Chỉ thay đồ thị đích sau khi đọc đủ ma trận và xác nhận hai giá trị n khớp nhau.
+inline bool read_tsp(std::istream& input, Graph& g) {
     std::string line;
-    // Bỏ qua dòng comment đầu (# ...)
-    if (!std::getline(fin, line)) return false;
-    if (!line.empty() && line[0] == '#') {
-        if (!std::getline(fin, line)) return false;
-    }
+    if (!std::getline(input, line)) return false;
+    if (!line.empty() && line.front() == '#' && !std::getline(input, line)) return false;
 
-    {
-        std::istringstream iss(line);
-        int metric_flag = 1;
-        iss >> g.dataset_type >> g.n >> g.run_id >> g.seed >> metric_flag;
-        g.is_metric = (metric_flag != 0);
-    }
+    Graph parsed;
+    std::istringstream header(line);
+    int metric_flag = 0;
+    if (!(header >> parsed.dataset_type >> parsed.n >> parsed.run_id >> parsed.seed >> metric_flag) ||
+        parsed.n <= 0 || (metric_flag != 0 && metric_flag != 1)) return false;
+    parsed.is_metric = metric_flag == 1;
 
     int matrix_n = 0;
-    if (!(fin >> matrix_n)) return false;
-    g.n = matrix_n;
-    g.dist.assign(g.n, std::vector<double>(g.n, 0.0));
-
-    for (int i = 0; i < g.n; ++i) {
-        for (int j = 0; j < g.n; ++j) {
-            if (!(fin >> g.dist[i][j])) return false;
+    if (!(input >> matrix_n) || matrix_n != parsed.n) return false;
+    for (int i = 0; i < parsed.n; ++i) {
+        std::vector<double> row;
+        for (int j = 0; j < parsed.n; ++j) {
+            double distance;
+            if (!(input >> distance)) return false;
+            row.push_back(distance);
         }
+        parsed.dist.push_back(std::move(row));
     }
+    if (!valid_distance_matrix(parsed)) return false;
+    g = std::move(parsed);
     return true;
+}
+
+inline bool load_tsp_file(const std::filesystem::path& filepath, Graph& g) {
+    std::ifstream input(filepath);
+    return read_tsp(input, g);
 }
 
 // Ghi tiêu đề cho file raw_results.csv
@@ -56,6 +59,7 @@ inline void append_raw_csv_row(
     double optimal_cost,
     double time_ms
 ) {
+    if (!std::isfinite(optimal_cost)) optimal_cost = -1.0;
     double gap = -1.0;
     if (optimal_cost > 0.0 && !res.timed_out && res.valid) {
         gap = (res.cost - optimal_cost) / optimal_cost * 100.0;
@@ -64,7 +68,7 @@ inline void append_raw_csv_row(
          << g.n << ","
          << g.run_id << ","
          << res.algorithm << ","
-         << std::fixed << std::setprecision(4) << res.cost << ","
+         << std::fixed << std::setprecision(4) << (std::isfinite(res.cost) ? res.cost : -1.0) << ","
          << std::fixed << std::setprecision(4) << optimal_cost << ","
          << std::fixed << std::setprecision(4) << gap << ","
          << std::fixed << std::setprecision(6) << time_ms << ","
