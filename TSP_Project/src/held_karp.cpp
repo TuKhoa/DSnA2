@@ -1,16 +1,23 @@
 #include "algorithms.hpp"
 
 #include <cmath>
+#include <cstddef>
 #include <limits>
+#include <vector>
 
 namespace tsp {
 
 TSPResult solve_held_karp(const Graph& g, OpCounter& ops) {
+    using std::isfinite;
+    using std::numeric_limits;
+    using std::size_t;
+    using std::vector;
+
     ops.reset();
     TSPResult result;
     result.algorithm = "HeldKarp";
     // Giới hạn bộ nhớ theo miền thực nghiệm. Bit u - 1 biểu diễn đỉnh u.
-    if (g.n < 1 || g.n > 20 || g.dist.size() != static_cast<std::size_t>(g.n)) {
+    if (g.n < 1 || g.n > 20 || g.dist.size() != static_cast<size_t>(g.n)) {
         return result;
     }
     for (const auto& row : g.dist) {
@@ -20,19 +27,19 @@ TSPResult solve_held_karp(const Graph& g, OpCounter& ops) {
         result.tour = {0};
         result.cost = g.dist[0][0];
         ops.assignments = 2;
-        result.valid = std::isfinite(result.cost) && result.cost == 0.0;
+        result.valid = isfinite(result.cost) && result.cost == 0.0;
         result.ops = ops;
         return result;
     }
 
     const int width = g.n - 1;
     const unsigned full_mask = (1U << width) - 1U;
-    const std::size_t cell_count = (static_cast<std::size_t>(full_mask) + 1) * width;
-    const double infinity = std::numeric_limits<double>::infinity();
-    std::vector<double> dp(cell_count, infinity);
-    std::vector<int> parent(cell_count, -1);
+    const size_t cell_count = (static_cast<size_t>(full_mask) + 1) * width;
+    const double infinity = numeric_limits<double>::infinity();
+    vector<double> dp(cell_count, infinity);
+    vector<int> parent(cell_count, -1);
     const auto index = [width](unsigned mask, int end) {
-        return static_cast<std::size_t>(mask) * width + (end - 1);
+        return static_cast<size_t>(mask) * width + (end - 1);
     };
     ops.assignments = 2 * cell_count;  // Hai bảng trạng thái được khởi tạo.
 

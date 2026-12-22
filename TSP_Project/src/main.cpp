@@ -29,6 +29,7 @@ using std::isfinite;
 using std::map;
 using std::max;
 using std::milli;
+using std::move;
 using std::ofstream;
 using std::ostream;
 using std::runtime_error;
@@ -112,7 +113,7 @@ Measurement measure(const BenchmarkAlgorithm& algorithm, const Graph& graph) {
 
         result.valid = has_valid_tour(graph, result);
         const bool stopped = !result.valid || result.timed_out;
-        if (runs == 0 || stopped) measurement.result = std::move(result);
+        if (runs == 0 || stopped) measurement.result = move(result);
         ++runs;
         if (stopped) break;
     }
@@ -219,7 +220,7 @@ int run_benchmark() {
         if (!input_keys.emplace(graph.dataset_type, graph.n, graph.run_id).second) {
             throw runtime_error("Trung dataset_type, n va run_id: " + file.string());
         }
-        graphs.push_back(std::move(graph));
+        graphs.push_back(move(graph));
     }
 
     fs::create_directories("results");
@@ -261,20 +262,25 @@ int run_benchmark() {
 }  // namespace
 
 int main(int argc, char* argv[]) {
+    using std::cerr;
+    using std::exception;
+    using std::string;
+    using tsp::run_correctness_tests;
+
     if (argc < 2) {
         print_usage();
         return 0;
     }
 
-    std::string mode = argv[1];
+    string mode = argv[1];
     if (mode == "--test") {
-        return tsp::run_correctness_tests();
+        return run_correctness_tests();
     }
     if (mode == "--benchmark") {
         try {
             return run_benchmark();
-        } catch (const std::exception& error) {
-            std::cerr << "Benchmark: " << error.what() << '\n';
+        } catch (const exception& error) {
+            cerr << "Benchmark: " << error.what() << '\n';
             return 1;
         }
     }

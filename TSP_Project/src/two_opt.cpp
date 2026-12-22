@@ -16,6 +16,9 @@ namespace tsp {
 // 5. Dừng khi không còn cặp nào cải thiện được nữa (tối ưu cục bộ).
 // ============================================================================
 TSPResult solve_two_opt(const Graph& g, OpCounter& ops) {
+    using std::isfinite;
+    using std::reverse;
+
     // Dùng cùng bộ đếm để kết quả bao gồm chi phí tạo tour ban đầu.
     TSPResult res = solve_nearest_neighbor(g, ops);
     res.algorithm = "TwoOpt";
@@ -64,7 +67,7 @@ TSPResult solve_two_opt(const Graph& g, OpCounter& ops) {
         }
         if (best_first == -1) break;
 
-        std::reverse(tour.begin() + best_first, tour.begin() + best_last + 1);
+        reverse(tour.begin() + best_first, tour.begin() + best_last + 1);
         // Mỗi lần đổi chỗ ghi lại hai ô trong tour, tính cả lần đảo thành công.
         ops.assignments += 2ULL * ((best_last - best_first + 1) / 2);
         ++ops.extra_steps;
@@ -77,7 +80,7 @@ TSPResult solve_two_opt(const Graph& g, OpCounter& ops) {
         res.cost += g.dist[tour[i]][tour[(i + 1) % g.n]];
         ++ops.assignments;
     }
-    res.valid = std::isfinite(res.cost) && verify_tour(g, tour, res.cost);
+    res.valid = isfinite(res.cost) && verify_tour(g, tour, res.cost);
     res.ops = ops;
     return res;
 }
