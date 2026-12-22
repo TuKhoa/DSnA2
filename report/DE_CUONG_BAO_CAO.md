@@ -48,9 +48,25 @@
 - Ý tưởng, Mã giả, Chạy tay ($n=4$), Chứng minh đúng đắn (liệt kê toàn bộ $(n-1)!$ chu trình phân biệt), Độ phức tạp: Thời gian $\Theta((n-1)! \cdot n)$ hoặc $\Theta(n!)$ khi cộng dồn chi phí từng bước $\Theta((n-1)!)$; Bộ nhớ $\Theta(n)$.
 
 ### 2.2. Giải thuật chính xác 2: Quy hoạch động Held–Karp *(TV2)*
-- Công thức truy hồi với $dp[\text{mask}][u]$:
-  $$dp[\text{mask}][u] = \min_{v \in \text{mask} \setminus \{u\}} \left( dp[\text{mask} \setminus \{u\}][v] + d_{vu} \right)$$
-- Ý tưởng, Mã giả, Chạy tay ($n=4$), Chứng minh quy nạp theo $|\text{mask}|$, Phân tích tổng số trạng thái $n \cdot 2^n$ → Thời gian $\Theta(n^2 \cdot 2^n)$, Bộ nhớ $\Theta(n \cdot 2^n)$.
+
+**Ý tưởng.** Cố định đỉnh xuất phát $0$. Gọi $U=\{1,\dots,n-1\}$ và $dp[S][u]$ là chi phí nhỏ nhất để đi từ $0$ qua đúng tập $S\subseteq U$ và kết thúc tại $u\in S$. Bit thứ $u-1$ biểu diễn đỉnh $u$. Bảng `parent` lưu đỉnh trước $u$ trong đường đi tốt nhất đang ghi.
+
+```text
+Khởi tạo toàn bộ dp bằng vô cực và parent bằng -1
+Với mỗi u trong U, đặt dp[{u}][u] = d(0,u) và parent[{u}][u] = 0
+Với mỗi tập S theo thứ tự bitmask tăng dần
+    Với mỗi u trong S và v trong U chưa có trong S
+        Nếu dp[S][u] + d(u,v) nhỏ hơn dp[S hợp {v}][v]
+            Cập nhật chi phí và lưu parent[S hợp {v}][v] = u
+Chọn u cho dp[U][u] + d(u,0) nhỏ nhất
+Đi ngược theo parent và bỏ bit của đỉnh vừa ghi để khôi phục tour
+```
+
+**Chạy tay.** Xét ma trận đối xứng 4 đỉnh có $d_{01}=10$, $d_{02}=15$, $d_{03}=20$, $d_{12}=35$, $d_{13}=25$, $d_{23}=30$. Từ $dp[\{1\}][1]=10$ mở rộng tới $3$ được $dp[\{1,3\}][3]=35$, rồi tới $2$ được $dp[U][2]=65$. Với đỉnh cuối lần lượt là $1$, $2$, $3$, chi phí khép tour là $80$, $80$, $95$. Chọn đỉnh cuối $1$ theo thứ tự duyệt và truy vết được $0\to2\to3\to1\to0$, chi phí $80$.
+
+**Tính đúng.** Trạng thái một đỉnh có đúng đường đi trực tiếp từ $0$. Mọi đường đi của một trạng thái lớn hơn có một tiền tố kết thúc ở đỉnh trước đó. Theo quy nạp, tiền tố tốt nhất đã được lưu vì bỏ bit làm giảm mask. Xét mọi cạnh mở rộng nên tìm được chi phí nhỏ nhất của mỗi trạng thái. Sau cùng, xét mọi cạnh về $0$ để tìm chi phí tối ưu của chu trình.
+
+**Độ phức tạp.** Với $m=n-1$, có $m(m-1)2^{m-2}$ cạnh mở rộng giữa các trạng thái khi $m\ge2$. Thời gian là $\Theta(n^2 2^n)$, gồm cả cận trên $O(n^2 2^n)$ và cận dưới $\Omega(n^2 2^n)$. Mỗi bảng chứa $m2^m$ ô nên bộ nhớ phụ là $\Theta(n2^n)$, với cận trên và dưới cùng bậc.
 
 ### 2.3. Giải thuật chính xác 3: Nhánh cận (Branch & Bound) *(TV3)*
 
@@ -131,7 +147,23 @@ Do đó $2 \cdot W(E_{\text{rem}}) \ge \text{min1}[0] + \text{min1}[\text{curr}]
 - Ý tưởng, Mã giả, Chạy tay ($n=4$), Lập luận luôn tạo chu trình Hamilton hợp lệ + phản ví dụ không tối ưu, Thời gian $\Theta(n^2)$, Bộ nhớ $\Theta(n)$.
 
 ### 2.5. Giải thuật gần đúng 2: Cải thiện cục bộ 2-opt *(TV2)*
-- Ý tưởng loại bỏ 2 cạnh cắt nhau $(a, b), (c, d)$ thay bằng $(a, c), (b, d)$ và đảo đoạn ở giữa, Mã giả, Chạy tay, Chứng minh hội tụ (mỗi bước giảm nghiêm ngặt tổng độ dài hữu hạn trạng thái), Độ phức tạp $O(n^2)$ mỗi vòng cải thiện.
+
+**Ý tưởng.** Dùng Nearest Neighbor tạo tour ban đầu. Trên ma trận đối xứng, khi đảo đoạn từ vị trí $i$ đến $j$, các cạnh bên trong đoạn giữ nguyên chi phí. Với hai cạnh biên $(a,b)$ và $(c,d)$, ta thay bằng $(a,c)$ và $(b,d)$. Mức thay đổi là $\Delta=d_{ac}+d_{bd}-d_{ab}-d_{cd}$.
+
+```text
+tour = NearestNeighbor(G)
+Lặp
+    Quét mọi cặp i, j với 1 <= i < j < n
+    Lưu cặp có delta nhỏ nhất dưới -1e-9
+    Nếu không có cặp, trả tour
+    Đảo đúng một đoạn của cặp vừa chọn
+```
+
+**Chạy tay và phản ví dụ.** Dùng khoảng cách Manhattan với 5 đỉnh tại $(3,1),(2,2),(5,2),(0,5),(1,1)$ theo thứ tự chỉ số. Nearest Neighbor chọn $0\to1\to4\to2\to3\to0$, chi phí $24$. Cặp $(3,4)$ thay hai cạnh tổng $5+7$ bằng hai cạnh tổng $5+3$, giảm $4$. Best Improvement chọn cặp này và thu được $0\to1\to4\to3\to2\to0$, chi phí $20$. Quét tiếp không còn cải thiện, trong khi tour $0\to2\to1\to3\to4\to0$ có chi phí tối ưu $18$. Cặp cải thiện đầu tiên của tour khởi tạo chỉ giảm $2$, cho thấy thứ tự chọn của Best Improvement khác First Improvement.
+
+**Tính hợp lệ và hội tụ.** Đảo đoạn giữ đỉnh $0$ ở đầu và giữ mỗi đỉnh đúng một lần. Mỗi vòng thay đổi tour giảm chi phí vượt ngưỡng đã chọn. Vì có hữu hạn tour, thuật toán dừng ở nghiệm tối ưu cục bộ theo lân cận 2-opt và ngưỡng này.
+
+**Độ phức tạp.** Mỗi vòng xét $\binom{n-1}{2}$ cặp, tính $\Delta$ trong $\Theta(1)$ mỗi cặp và đảo tối đa một đoạn trong $O(n)$. Với $k$ lần đảo và một vòng dừng, thời gian là $\Theta((k+1)n^2)$, gồm cả khởi tạo. Cận dưới là $\Omega(n^2)$ khi chưa có cải thiện. Vì có tối đa $(n-1)!$ tour, cận trên thô là $O(n^2(n-1)!)$. Bộ nhớ phụ là $\Theta(n)$.
 
 ### 2.6. Giải thuật gần đúng 3: Xấp xỉ 2 dựa trên MST (MST 2-Approximation) *(TV3)*
 
@@ -202,8 +234,19 @@ Dùng cùng ma trận Metric $D$ ở Mục 2.3:
 ## Chương 4. Thực Nghiệm, Đồ Thị & Biện Luận *(TV2 & TV3)*
 
 ### 4.1. Thiết kế thực nghiệm *(TV2)*
-- Bảng tổng hợp các mức kích thước ($\ge 8$ mức Exact, $\ge 8$ mức Approx), số lần chạy ($\ge 5$/mức), bộ dữ liệu ngẫu nhiên Euclid 2D và bộ Worst-Case.
-- Bảng tóm tắt số liệu (Mean ± Std) trích từ `results/summary.csv`.
+
+| Bộ | Các mức $n$ |
+| --- | --- |
+| `random_euclid` | 5, 7, 9, 10, 11, 12, 14, 16, 18, 20, 30, 50, 100, 150, 200, 300, 400, 500 |
+| `wc_bnb` | 5, 7, 9, 10, 11, 12, 13, 14 |
+| `wc_nn` | 6, 8, 10, 12, 14, 16, 18, 20 |
+| `non_metric` | 6, 8, 10 |
+
+Mỗi mức dùng 5 ma trận với `seed = 1000 * n + run_id`, tổng cộng 185 ma trận. Vét cạn chạy đến $n=11$, Held–Karp và Nhánh cận đến $n=20$, nhóm heuristic đến $n=500$. Vét cạn và Nhánh cận có giới hạn 30 giây mỗi lượt. Runner kiểm tra đủ lịch đo, chọn Held–Karp làm OPT trên cùng đầu vào và kiểm tra chéo các thuật toán chính xác hoàn thành đúng hạn.
+
+**Quy ước đếm của TV2.** `comparisons` đếm các kiểm tra thuộc tập và so chi phí của Held–Karp, cùng các so sánh để chọn cặp và dừng của 2-opt. `assignments` đếm ghi vào bảng DP, parent, tour và cập nhật trạng thái chọn nghiệm hoặc truy vết. Với đảo đoạn, mỗi lần đổi chỗ ghi hai ô. `extra_steps` đếm đoạn đảo của 2-opt. Hai thuật toán TV2 không dùng đệ quy. 2-opt giữ các phép đếm của Nearest Neighbor đã dùng để khởi tạo. Kiểm tra đầu vào và xác minh tour không thuộc bộ đếm cốt lõi. Tổng phép toán là tổng bốn trường theo interface chung.
+
+**Đo và tổng hợp.** Thời gian tính bằng mili giây quanh lời gọi solver với `steady_clock`. Với heuristic ở $n\le30$, lấy trung bình 200 lời gọi trên cùng đầu vào và bộ đếm của lượt đầu. CSV thô giữ từng lượt, gồm các cờ hợp lệ và timeout. CSV tổng hợp lấy mean và độ lệch chuẩn mẫu từ các lượt hợp lệ hoàn thành đúng hạn, tính gap khi $OPT>0$. Số liệu chính thức và cấu hình máy sẽ được điền sau khi nhóm chạy bản tích hợp bằng MSVC Release x64 `/O2`.
 
 ### 4.2. Đồ thị so sánh thời gian & số phép toán *(TV3)*
 - Chèn ảnh từ `charts/`:
@@ -247,6 +290,7 @@ Dùng cùng ma trận Metric $D$ ở Mục 2.3:
 4. Tài liệu bài giảng học phần **Giải thuật 2 (DSnA2)**.
 
 ### 5.3. Kê khai liêm chính học thuật & Sử dụng công cụ AI
+- **TV2** dùng OpenAI Codex để hỗ trợ hiện thực và kiểm thử Held–Karp, Best Improvement 2-opt, script sinh dữ liệu, benchmark và các mục 2.2, 2.5, 4.1. Số liệu nộp bài do nhóm đo trên bản tích hợp.
 - **Nguồn số liệu**: Toàn bộ số liệu trong `results/raw_results.csv` và `results/summary.csv` được sinh và đo trực tiếp bởi nhóm thông qua `scripts/generate_data.py` và `TSP_Project.exe --benchmark` trên cấu hình máy đã khai báo.
 - **Công cụ AI đã sử dụng**: `[Ghi tên công cụ AI nhóm sử dụng, ví dụ: Antigravity / Gemini / Copilot]` — sử dụng để hỗ trợ gợi ý khung tổ chức repo, rà soát lỗi biên dịch C++17 trên Visual Studio MSVC, gợi ý cấu trúc script vẽ đồ thị `matplotlib` và chuẩn hóa định dạng Markdown báo cáo. Cả 3 thành viên cam kết đã tự kiểm chứng logic, tự giải thích được toàn bộ mã nguồn và các bước chứng minh toán học trong buổi vấn đáp.
 - **Hồ sơ nộp kèm**: Mã nguồn (`TSP_Project/src/`), script sinh dữ liệu (`scripts/generate_data.py`), script vẽ đồ thị (`scripts/plot_charts.py`), tệp số liệu thô (`results/raw_results.csv`, `results/summary.csv`) và các biểu đồ (`charts/`).
