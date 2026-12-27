@@ -1,0 +1,110 @@
+{
+  "voice": "vi-VN-HoaiMyNeural",
+  "rate": "+5%",
+  "scenes": [
+    {
+      "id": "scene_1_intro",
+      "title": "Giới thiệu ngắn bài toán & Mã commit",
+      "segments": [
+        {
+          "offset": 0.5,
+          "text": "Xin chào thầy Dương Thái Bảo và các bạn. Đây là video demo thực nghiệm tái lập cho Đề 2: Bài toán Người bán hàng TSP của nhóm 3 thành viên lớp COSC23040."
+        },
+        {
+          "offset": 10.5,
+          "text": "Trước khi chạy thực nghiệm, màn hình đang hiển thị mã commit nộp bài trên nhánh main với trạng thái kho mã sạch, bảo đảm toàn bộ kết quả đều được sinh ra từ đúng phiên bản đã nộp."
+        },
+        {
+          "offset": 21.5,
+          "text": "Mục tiêu của bài toán TSP là tìm chu trình Hamilton có tổng độ dài nhỏ nhất đi qua n thành phố, một bài toán NP-khó. Nhóm triển khai đồng bộ 6 giải thuật bằng C++17 gồm 3 giải thuật chính xác là Vét cạn, Quy hoạch động Held-Karp, Nhánh cận và 3 giải thuật gần đúng gồm Nearest Neighbor, 2-opt và MST 2-Approximation."
+        }
+      ]
+    },
+    {
+      "id": "scene_2_env",
+      "title": "Môi trường & Cài đặt theo README",
+      "segments": [
+        {
+          "offset": 0.5,
+          "text": "Tiếp theo là phần kiểm tra cấu hình máy đo thực tế gồm vi xử lý Intel Core i5-12450HX, RAM 12 gigabyte, hệ điều hành Windows 11, trình biên dịch MSVC C++17 cấu hình Release x64 tối ưu O2 cùng Python 3.14."
+        },
+        {
+          "offset": 14.0,
+          "text": "Theo hướng dẫn trong tệp README.md, nhóm tiến hành biên dịch toàn bộ project TSP_Project.sln ở cấu hình Release x64 bằng MSBuild để bảo đảm so sánh hiệu năng công bằng giữa cả 6 giải thuật."
+        }
+      ]
+    },
+    {
+      "id": "scene_3_exp",
+      "title": "Chạy thực nghiệm chính",
+      "segments": [
+        {
+          "offset": 0.5,
+          "text": "Bước một, chạy script generate_data.py để sinh tự động 185 tệp dữ liệu dot tsp thuộc 4 bộ: ngẫu nhiên Euclid từ n bằng 5 đến 500, trường hợp xấu cho Nhánh cận, trường hợp xấu cho Nearest Neighbor và bộ phi Metric."
+        },
+        {
+          "offset": 15.0,
+          "text": "Bước hai, chạy bộ kiểm thử tính đúng với cờ gạch-gạch test. Chương trình xác minh toàn bộ 30 đồ thị Euclid và 6 đồ thị phi Metric, đạt 275 ca kiểm thử thành công và 0 lỗi."
+        },
+        {
+          "offset": 27.5,
+          "text": "Bước ba, chạy đo thực nghiệm toàn bộ 185 đầu vào với cờ gạch-gạch benchmark. Quá trình đo thực tế mất khoảng 11 phút chủ yếu do Nhánh cận chạm giới hạn timeout 30 giây ở 20 lượt trên bộ bẫy tham lam."
+        },
+        {
+          "offset": 41.0,
+          "text": "Phần chờ đợi giữa chừng được tua nhanh 10 lần và hiển thị rõ mốc thời gian đã bỏ qua ở góc trên màn hình, hoàn toàn không chỉnh sửa hay thay đổi log kết quả đầu ra."
+        },
+        {
+          "offset": 54.0,
+          "text": "Sau khi benchmark hoàn tất và ghi đầy đủ tệp raw_results.csv cùng summary.csv, nhóm chạy script plot_charts.py để xuất tự động toàn bộ 15 biểu đồ PNG độ phân giải cao vào thư mục charts."
+        }
+      ]
+    },
+    {
+      "id": "scene_4_results",
+      "title": "Đối chiếu bảng số liệu & đồ thị trong báo cáo",
+      "segments": [
+        {
+          "offset": 0.5,
+          "text": "Kiểm tra nhanh tệp summary.csv cho thấy kết quả khớp hoàn toàn với các bảng thống kê trong báo cáo: tại n bằng 20, Held-Karp ổn định ở mức 505 phẩy 52 mili-giây còn Nhánh cận có phương sai lớn hơn."
+        },
+        {
+          "offset": 13.5,
+          "text": "Trên miền kích thước lớn n bằng 500, giải thuật 2-opt cho hành trình ngắn nhất đạt trung bình 17.251 đơn vị trong 45 phẩy 83 mili-giây, còn MST 2-Approx và Nearest Neighbor chạy chỉ quanh 1 phẩy 5 mili-giây."
+        },
+        {
+          "offset": 27.5,
+          "text": "Các biểu đồ so sánh tổng hợp 6 thuật toán, đường lý thuyết thang log và biểu đồ đánh đổi tốc độ với chất lượng trong báo cáo PDF đều được sinh trực tiếp từ chính tệp summary.csv vừa đo."
+        }
+      ]
+    },
+    {
+      "id": "scene_5_bonus",
+      "title": "Phần mở rộng & điểm thưởng",
+      "segments": [
+        {
+          "offset": 0.5,
+          "text": "Về phần mở rộng và điểm thưởng, nhóm đã cài đặt thêm giải thuật tùy chọn MST 2-Approximation cùng các kịch bản trường hợp xấu nhất và phi Metric."
+        },
+        {
+          "offset": 11.0,
+          "text": "Biểu đồ cho thấy khi mất bất đẳng thức tam giác ở bộ non-metric, bảo chứng 2 lần tối ưu bị phá vỡ với sai lệch lên tới hơn 28 nghìn phần trăm; còn trên bẫy tham lam wc_nn, Nearest Neighbor lệch tới gần 23 phần trăm trong khi 2-opt và MST đạt sai lệch 0 phần trăm."
+        },
+        {
+          "offset": 27.5,
+          "text": "Ngoài ra, nhóm cũng hoàn thành và kiểm thử cả 3 bài luyện tập mở rộng của đề bài gồm CSES Hamiltonian Flights, LeetCode 847 và LeetCode 943 đều đạt kết quả Accepted."
+        }
+      ]
+    },
+    {
+      "id": "scene_6_outro",
+      "title": "Tổng kết & Gói nộp bài",
+      "segments": [
+        {
+          "offset": 0.5,
+          "text": "Toàn bộ mã nguồn, dữ liệu, số liệu thô, biểu đồ và báo cáo PDF đã sẵn sàng khớp hoàn toàn với commit vừa demo. Cảm ơn thầy đã theo dõi video."
+        }
+      ]
+    }
+  ]
+}

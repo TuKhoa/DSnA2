@@ -1,0 +1,2 @@
+# Dán đường dẫn chia sẻ video demo thực nghiệm (Google Drive hoặc OneDrive, bật quyền Xem cho giảng viên) vào dòng dưới đây:
+[PASTE_GOOGLE_DRIVE_OR_ONEDRIVE_LINK_HERE]
