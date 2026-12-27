@@ -90,28 +90,82 @@ def wrap_subtitle(text: str, max_chars: int = 72) -> str:
     return "\n".join(lines)
 
 
-async def synthesize_tts_clips(items: list[dict], voice: str, rate: str, tmp_dir: Path) -> list[Path]:
-    paths = []
+def split_tts_chunks(text: str, max_chars: int = 135) -> list[str]:
+    spoken = (
+        text.replace("C++17", "C cộng cộng 17")
+        .replace("MST 2-Approximation", "M S T hai xấp xỉ")
+        .replace("TSP_Project.sln", "T S P Project")
+        .replace("raw_results.csv", "raw results C S V")
+        .replace("summary.csv", "summary C S V")
+    )
+    parts = re.split(r"(?<=[.;,])\s+", spoken.strip())
+    chunks: list[str] = []
+    cur = ""
+    for part in parts:
+        if not part:
+            continue
+        cand = f"{cur} {part}".strip() if cur else part
+        if cur and len(cand) > max_chars:
+            chunks.append(cur)
+            cur = part
+        else:
+            cur = cand
+    if cur:
+        chunks.append(cur)
+    return chunks or [spoken]
+
+
+async def synthesize_tts_clips(
+    items: list[dict],
+    voice: str,
+    rate: str,
+    tmp_dir: Path,
+    ffmpeg_exe: str,
+) -> list[Path]:
+    paths: list[Path] = []
     for idx, item in enumerate(items):
-        out_mp3 = tmp_dir / f"tts_{idx:03d}.mp3"
-        last_err: Exception | None = None
-        for attempt in range(1, 6):
-            use_voice = voice if attempt <= 3 else ("vi-VN-NamMinhNeural" if voice == "vi-VN-HoaiMyNeural" else voice)
-            try:
-                comm = edge_tts.Communicate(item["text"], voice=use_voice, rate=rate)
-                await comm.save(str(out_mp3))
-                last_err = None
-                break
-            except Exception as exc:
-                last_err = exc
-                wait_s = 1.5 * attempt
-                print(f"[WARN] TTS clip {idx + 1}/{len(items)} loi lan {attempt}: {exc.__class__.__name__}, thu lai sau {wait_s:.1f}s...")
-                await asyncio.sleep(wait_s)
-        if last_err is not None:
-            raise last_err
-        print(f"[TTS] {idx + 1}/{len(items)} OK")
-        paths.append(out_mp3)
-        await asyncio.sleep(0.4)
+        chunks = split_tts_chunks(item["text"], max_chars=135)
+        chunk_files: list[Path] = []
+        for c_idx, chunk in enumerate(chunks):
+            c_mp3 = tmp_dir / f"tts_{idx:03d}_{c_idx:02d}.mp3"
+            ok = False
+            for attempt in range(1, 4):
+                try:
+                    comm = edge_tts.Communicate(chunk, voice=voice, rate=rate)
+                    await comm.save(str(c_mp3))
+                    ok = True
+                    break
+                except Exception as exc:
+                    wait_s = 1.2 * attempt
+                    print(f"[WARN] TTS {idx + 1}.{c_idx + 1} loi lan {attempt}: {exc.__class__.__name__}, thu lai...")
+                    await asyncio.sleep(wait_s)
+            if not ok:
+                from gtts import gTTS
+
+                print(f"[WARN] Chuyen sang gTTS du phong cho doan {idx + 1}.{c_idx + 1}")
+                gTTS(chunk, lang="vi").save(str(c_mp3))
+            chunk_files.append(c_mp3)
+            await asyncio.sleep(0.25)
+
+        if len(chunk_files) == 1:
+            paths.append(chunk_files[0])
+        else:
+            merged_wav = tmp_dir / f"tts_{idx:03d}.wav"
+            in_args: list[str] = []
+            fc_inputs: list[str] = []
+            for k, cf in enumerate(chunk_files):
+                in_args.extend(["-i", str(cf)])
+                fc_inputs.append(f"[{k}:a]aresample=48000,aformat=channel_layouts=stereo[ca{k}]")
+            concat_str = "".join(f"[ca{k}]" for k in range(len(chunk_files)))
+            fc = ";".join(fc_inputs) + f";{concat_str}concat=n={len(chunk_files)}:v=0:a=1[caout]"
+            subprocess.run(
+                [ffmpeg_exe, "-y", "-hide_banner", *in_args, "-filter_complex", fc, "-map", "[caout]", "-c:a", "pcm_s16le", str(merged_wav)],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            paths.append(merged_wav)
+        print(f"[TTS] {idx + 1}/{len(items)} OK ({len(chunks)} phan)")
     return paths
 
 
@@ -292,7 +346,7 @@ def run_build(
     with tempfile.TemporaryDirectory(prefix="tsp_vid_") as td:
         tmp_dir = Path(td)
         print(f"[INFO] Dang tao {len(raw_items)} doan AI Voice ({voice}, {rate})...")
-        mp3_paths = asyncio.run(synthesize_tts_clips(raw_items, voice, rate, tmp_dir))
+        mp3_paths = asyncio.run(synthesize_tts_clips(raw_items, voice, rate, tmp_dir, ffmpeg_exe))
 
         audio_events = []
         cursor = 0.0
