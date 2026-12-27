@@ -94,9 +94,24 @@ async def synthesize_tts_clips(items: list[dict], voice: str, rate: str, tmp_dir
     paths = []
     for idx, item in enumerate(items):
         out_mp3 = tmp_dir / f"tts_{idx:03d}.mp3"
-        comm = edge_tts.Communicate(item["text"], voice=voice, rate=rate)
-        await comm.save(str(out_mp3))
+        last_err: Exception | None = None
+        for attempt in range(1, 6):
+            use_voice = voice if attempt <= 3 else ("vi-VN-NamMinhNeural" if voice == "vi-VN-HoaiMyNeural" else voice)
+            try:
+                comm = edge_tts.Communicate(item["text"], voice=use_voice, rate=rate)
+                await comm.save(str(out_mp3))
+                last_err = None
+                break
+            except Exception as exc:
+                last_err = exc
+                wait_s = 1.5 * attempt
+                print(f"[WARN] TTS clip {idx + 1}/{len(items)} loi lan {attempt}: {exc.__class__.__name__}, thu lai sau {wait_s:.1f}s...")
+                await asyncio.sleep(wait_s)
+        if last_err is not None:
+            raise last_err
+        print(f"[TTS] {idx + 1}/{len(items)} OK")
         paths.append(out_mp3)
+        await asyncio.sleep(0.4)
     return paths
 
 
