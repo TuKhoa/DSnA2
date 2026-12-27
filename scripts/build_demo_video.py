@@ -1,25 +1,20 @@
 """
-[TV3] Script hậu kỳ tự động ghép AI Voice (edge-tts), burn-in phụ đề tiếng Việt (.srt/.ass)
-và tua nhanh đoạn chờ benchmark (kèm banner ghi rõ khoảng thời gian bỏ qua) vào clip quay 1080p.
-
-Cách dùng thông thường (sau khi chạy auto_record_demo.py):
-  python scripts/build_demo_video.py --video ../demo_build/demo_raw.mp4 --meta ../demo_build/demo_raw_meta.json --out ../demo_build/demo_final.mp4
-
-Hoặc dùng thủ công với clip Snipping Tool:
-  python scripts/build_demo_video.py --video raw.mp4 --fast-forward 160-820:10 --out demo_final.mp4
-
-Kiểm thử pipeline offline (tạo clip test 8 giây 1080p có TTS + phụ đề + banner tua nhanh):
-  python scripts/build_demo_video.py --self-test
+[TV3] Hậu kỳ video demo thực nghiệm TSP (phiên bản V2 - 1 giọng nam đồng nhất):
+  - Tổng hợp AI Voice tiếng Việt bằng MỘT giọng duy nhất (vi-VN-NamMinhNeural) thông qua cache + retry bền bỉ,
+    TUYỆT ĐỐI không trộn giọng khác vào giữa video.
+  - Hỗ trợ tách riêng 'tts' (phiên âm cho AI đọc chuẩn) và 'sub' (hiển thị phụ đề chuẩn học thuật).
+  - Cắt & tua nhanh 10x đoạn benchmark dài kèm banner [TUA NHANH 10x] ở góc trên màn hình.
+  - Burn phụ đề .ass rõ nét ở vùng đáy tối và xuất thêm file phụ đề rời .srt.
 """
 
 import argparse
 import asyncio
+import hashlib
 import json
-import os
 import re
-import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 import edge_tts
@@ -31,9 +26,8 @@ def get_ffmpeg() -> str:
 
 
 def probe_duration(ffmpeg_exe: str, media_path: Path) -> float:
-    """Đọc tổng thời lượng file âm thanh/video (giây) từ log stderr của ffmpeg."""
     proc = subprocess.run(
-        [ffmpeg_exe, "-hide_banner", "-i", str(media_path)],
+        [ffmpeg_exe, "-i", str(media_path)],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -41,40 +35,36 @@ def probe_duration(ffmpeg_exe: str, media_path: Path) -> float:
     )
     m = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", proc.stderr)
     if not m:
-        raise RuntimeError(f"Khong doc duoc thoi luong tu {media_path}:\n{proc.stderr}")
+        raise RuntimeError(f"Khong doc duoc thoi luong media: {media_path}\n{proc.stderr[-400:]}")
     h, mn, sec = int(m.group(1)), int(m.group(2)), float(m.group(3))
-    return h * 3600.0 + mn * 60.0 + sec
+    return h * 3600 + mn * 60 + sec
 
 
-def fmt_srt_time(seconds: float) -> str:
-    ms_total = max(0, int(round(seconds * 1000)))
-    ms = ms_total % 1000
-    s_total = ms_total // 1000
-    s = s_total % 60
-    mn = (s_total // 60) % 60
-    h = s_total // 3600
-    return f"{h:02d}:{mn:02d}:{s:02d},{ms:03d}"
+def fmt_ass_time(sec: float) -> str:
+    cs = max(0, int(round(sec * 100)))
+    h, rem = divmod(cs, 360000)
+    m, rem = divmod(rem, 6000)
+    s, c = divmod(rem, 100)
+    return f"{h}:{m:02d}:{s:02d}.{c:02d}"
 
 
-def fmt_ass_time(seconds: float) -> str:
-    cs_total = max(0, int(round(seconds * 100)))
-    cs = cs_total % 100
-    s_total = cs_total // 100
-    s = s_total % 60
-    mn = (s_total // 60) % 60
-    h = s_total // 3600
-    return f"{h}:{mn:02d}:{s:02d}.{cs:02d}"
+def fmt_srt_time(sec: float) -> str:
+    ms = max(0, int(round(sec * 1000)))
+    h, rem = divmod(ms, 3600000)
+    m, rem = divmod(rem, 60000)
+    s, mms = divmod(rem, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{mms:03d}"
 
 
-def fmt_mmss(seconds: float) -> str:
-    s_total = max(0, int(round(seconds)))
-    return f"{s_total // 60:02d}:{s_total % 60:02d}"
+def fmt_mmss(sec: float) -> str:
+    s = max(0, int(round(sec)))
+    return f"{s // 60:02d}:{s % 60:02d}"
 
 
-def wrap_subtitle(text: str, max_chars: int = 72) -> str:
+def wrap_subtitle(text: str, max_chars: int = 74) -> str:
     words = text.strip().split()
-    lines = []
-    cur = []
+    lines: list[str] = []
+    cur: list[str] = []
     cur_len = 0
     for w in words:
         add_len = len(w) + (1 if cur else 0)
@@ -90,15 +80,9 @@ def wrap_subtitle(text: str, max_chars: int = 72) -> str:
     return "\n".join(lines)
 
 
-def split_tts_chunks(text: str, max_chars: int = 135) -> list[str]:
-    spoken = (
-        text.replace("C++17", "C cộng cộng 17")
-        .replace("MST 2-Approximation", "M S T hai xấp xỉ")
-        .replace("TSP_Project.sln", "T S P Project")
-        .replace("raw_results.csv", "raw results C S V")
-        .replace("summary.csv", "summary C S V")
-    )
-    parts = re.split(r"(?<=[.;,])\s+", spoken.strip())
+def split_tts_chunks(spoken: str, max_chars: int = 130) -> list[str]:
+    """Tách câu dài thành từng mệnh đề ngắn <=130 ký tự để edge-tts luôn ổn định."""
+    parts = re.split(r"(?<=[.;,:])\s+", spoken.strip())
     chunks: list[str] = []
     cur = ""
     for part in parts:
@@ -115,49 +99,103 @@ def split_tts_chunks(text: str, max_chars: int = 135) -> list[str]:
     return chunks or [spoken]
 
 
+async def synthesize_one_edge_chunk(chunk: str, voice: str, rate: str, out_mp3: Path) -> None:
+    """Tổng hợp 1 đoạn bằng edge-tts với đúng 1 giọng duy nhất, có cache."""
+    if out_mp3.exists() and out_mp3.stat().st_size > 1024:
+        return
+
+    tmp_part = out_mp3.with_suffix(".tmp.mp3")
+    last_err: Exception | None = None
+    for attempt in range(1, 4):
+        try:
+            comm = edge_tts.Communicate(chunk, voice=voice, rate=rate)
+            await comm.save(str(tmp_part))
+            if tmp_part.exists() and tmp_part.stat().st_size > 1024:
+                tmp_part.replace(out_mp3)
+                return
+            raise RuntimeError("File MP3 rong")
+        except Exception as exc:
+            last_err = exc
+            wait_s = 1.2 * attempt
+            print(f"[WARN] edge-tts ({voice}) loi lan {attempt}/3: {exc.__class__.__name__}, doi {wait_s:.1f}s...", flush=True)
+            await asyncio.sleep(wait_s)
+    raise RuntimeError(f"edge-tts that bai sau 3 lan: {last_err}")
+
+
+def synthesize_one_gtts_chunk(chunk: str, out_mp3: Path) -> None:
+    """Tổng hợp 1 đoạn bằng Google TTS (1 giọng nữ tiếng Việt đồng nhất 100%)."""
+    if out_mp3.exists() and out_mp3.stat().st_size > 1024:
+        return
+    from gtts import gTTS
+
+    tmp_part = out_mp3.with_suffix(".tmp.mp3")
+    gTTS(chunk, lang="vi").save(str(tmp_part))
+    tmp_part.replace(out_mp3)
+
+
 async def synthesize_tts_clips(
     items: list[dict],
     voice: str,
     rate: str,
     tmp_dir: Path,
+    cache_dir: Path,
     ffmpeg_exe: str,
+    engine: str = "auto",
 ) -> list[Path]:
+    """Tạo audio bảo đảm 100% ĐỒNG NHẤT 1 GIỌNG DUY NHẤT xuyên suốt toàn bộ video."""
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    all_chunks = [split_tts_chunks(item["tts"], max_chars=130) for item in items]
+
+    use_gtts = engine == "gtts"
+    chunk_paths_per_item: list[list[Path]] = []
+
+    if not use_gtts:
+        try:
+            for idx, chunks in enumerate(all_chunks):
+                c_files: list[Path] = []
+                for chunk in chunks:
+                    key = hashlib.sha1(f"edge|{voice}|{rate}|{chunk}".encode("utf-8")).hexdigest()[:16]
+                    cached_mp3 = cache_dir / f"edge_{key}.mp3"
+                    was_cached = cached_mp3.exists() and cached_mp3.stat().st_size > 1024
+                    await synthesize_one_edge_chunk(chunk, voice, rate, cached_mp3)
+                    c_files.append(cached_mp3)
+                    if not was_cached:
+                        await asyncio.sleep(0.5)
+                chunk_paths_per_item.append(c_files)
+                print(f"[TTS edge-tts] {idx + 1}/{len(items)} OK ({voice})", flush=True)
+        except Exception as exc:
+            if engine == "edge":
+                raise
+            print(f"[WARN] edge-tts bi gioi han ket noi ({exc}). Chuyen TOAN BO sang 1 giong gTTS dong nhat!", flush=True)
+            use_gtts = True
+            chunk_paths_per_item = []
+
+    if use_gtts:
+        chunk_paths_per_item = []
+        for idx, chunks in enumerate(all_chunks):
+            c_files = []
+            for chunk in chunks:
+                key = hashlib.sha1(f"gtts|vi|{chunk}".encode("utf-8")).hexdigest()[:16]
+                cached_mp3 = cache_dir / f"gtts_{key}.mp3"
+                synthesize_one_gtts_chunk(chunk, cached_mp3)
+                c_files.append(cached_mp3)
+            chunk_paths_per_item.append(c_files)
+            print(f"[TTS gTTS] {idx + 1}/{len(items)} OK (dong nhat 100%)", flush=True)
+
     paths: list[Path] = []
-    for idx, item in enumerate(items):
-        chunks = split_tts_chunks(item["text"], max_chars=135)
-        chunk_files: list[Path] = []
-        for c_idx, chunk in enumerate(chunks):
-            c_mp3 = tmp_dir / f"tts_{idx:03d}_{c_idx:02d}.mp3"
-            ok = False
-            for attempt in range(1, 4):
-                try:
-                    comm = edge_tts.Communicate(chunk, voice=voice, rate=rate)
-                    await comm.save(str(c_mp3))
-                    ok = True
-                    break
-                except Exception as exc:
-                    wait_s = 1.2 * attempt
-                    print(f"[WARN] TTS {idx + 1}.{c_idx + 1} loi lan {attempt}: {exc.__class__.__name__}, thu lai...")
-                    await asyncio.sleep(wait_s)
-            if not ok:
-                from gtts import gTTS
-
-                print(f"[WARN] Chuyen sang gTTS du phong cho doan {idx + 1}.{c_idx + 1}")
-                gTTS(chunk, lang="vi").save(str(c_mp3))
-            chunk_files.append(c_mp3)
-            await asyncio.sleep(0.25)
-
-        if len(chunk_files) == 1:
-            paths.append(chunk_files[0])
+    tempo_filter = ",atempo=1.10" if use_gtts else ""
+    for idx, c_files in enumerate(chunk_paths_per_item):
+        if len(c_files) == 1 and not use_gtts:
+            paths.append(c_files[0])
         else:
             merged_wav = tmp_dir / f"tts_{idx:03d}.wav"
             in_args: list[str] = []
             fc_inputs: list[str] = []
-            for k, cf in enumerate(chunk_files):
+            for k, cf in enumerate(c_files):
                 in_args.extend(["-i", str(cf)])
-                fc_inputs.append(f"[{k}:a]aresample=48000,aformat=channel_layouts=stereo[ca{k}]")
-            concat_str = "".join(f"[ca{k}]" for k in range(len(chunk_files)))
-            fc = ";".join(fc_inputs) + f";{concat_str}concat=n={len(chunk_files)}:v=0:a=1[caout]"
+                fc_inputs.append(f"[{k}:a]aresample=48000,aformat=channel_layouts=stereo{tempo_filter}[ca{k}]")
+            concat_str = "".join(f"[ca{k}]" for k in range(len(c_files)))
+            fc = ";".join(fc_inputs) + f";{concat_str}concat=n={len(c_files)}:v=0:a=1[caout]"
             subprocess.run(
                 [ffmpeg_exe, "-y", "-hide_banner", *in_args, "-filter_complex", fc, "-map", "[caout]", "-c:a", "pcm_s16le", str(merged_wav)],
                 check=True,
@@ -165,7 +203,6 @@ async def synthesize_tts_clips(
                 stderr=subprocess.DEVNULL,
             )
             paths.append(merged_wav)
-        print(f"[TTS] {idx + 1}/{len(items)} OK ({len(chunks)} phan)")
     return paths
 
 
@@ -183,62 +220,37 @@ def parse_fast_forward_args(specs: list[str]) -> list[tuple[float, float, float]
 
 
 def build_timeline_segments(
-    raw_duration: float, fast_forwards: list[tuple[float, float, float]]
+    raw_dur: float,
+    fast_forwards: list[tuple[float, float, float]],
 ) -> list[dict]:
-    """Chia trục thời gian video gốc thành các đoạn bình thường (1x) và tua nhanh (speed x)."""
-    segments = []
-    cur_raw = 0.0
-    cur_ed = 0.0
+    """Chia video gốc thành các đoạn liền mạch (tốc độ 1x hoặc Nx) và tính mốc thời gian sau tua."""
+    segs = []
+    cur = 0.0
+    ed_cur = 0.0
     for s, e, spd in fast_forwards:
-        s_clamped = max(cur_raw, min(s, raw_duration))
-        e_clamped = max(s_clamped, min(e, raw_duration))
-        if s_clamped > cur_raw + 0.05:
-            dur = s_clamped - cur_raw
-            segments.append(
-                {
-                    "raw_start": cur_raw,
-                    "raw_end": s_clamped,
-                    "ed_start": cur_ed,
-                    "ed_end": cur_ed + dur,
-                    "speed": 1.0,
-                }
-            )
-            cur_ed += dur
-        if e_clamped > s_clamped + 0.1:
-            ed_dur = (e_clamped - s_clamped) / spd
-            segments.append(
-                {
-                    "raw_start": s_clamped,
-                    "raw_end": e_clamped,
-                    "ed_start": cur_ed,
-                    "ed_end": cur_ed + ed_dur,
-                    "speed": spd,
-                }
-            )
-            cur_ed += ed_dur
-        cur_raw = e_clamped
-
-    if raw_duration > cur_raw + 0.05:
-        dur = raw_duration - cur_raw
-        segments.append(
-            {
-                "raw_start": cur_raw,
-                "raw_end": raw_duration,
-                "ed_start": cur_ed,
-                "ed_end": cur_ed + dur,
-                "speed": 1.0,
-            }
-        )
-    return segments
+        s_clamped = max(cur, min(raw_dur, s))
+        e_clamped = max(s_clamped, min(raw_dur, e))
+        if s_clamped > cur + 0.05:
+            dur = s_clamped - cur
+            segs.append({"raw_start": cur, "raw_end": s_clamped, "speed": 1.0, "ed_start": ed_cur, "ed_end": ed_cur + dur})
+            ed_cur += dur
+        if e_clamped > s_clamped + 0.05:
+            dur = (e_clamped - s_clamped) / spd
+            segs.append({"raw_start": s_clamped, "raw_end": e_clamped, "speed": spd, "ed_start": ed_cur, "ed_end": ed_cur + dur})
+            ed_cur += dur
+        cur = e_clamped
+    if cur < raw_dur - 0.05:
+        dur = raw_dur - cur
+        segs.append({"raw_start": cur, "raw_end": raw_dur, "speed": 1.0, "ed_start": ed_cur, "ed_end": ed_cur + dur})
+    return segs
 
 
 def map_raw_to_edited(t_raw: float, segments: list[dict]) -> float:
-    if not segments:
-        return t_raw
     for seg in segments:
-        if seg["raw_start"] <= t_raw <= seg["raw_end"]:
-            return seg["ed_start"] + (t_raw - seg["raw_start"]) / seg["speed"]
-    return segments[-1]["ed_end"]
+        if t_raw <= seg["raw_end"] + 1e-6:
+            offset = max(0.0, t_raw - seg["raw_start"])
+            return seg["ed_start"] + offset / seg["speed"]
+    return segments[-1]["ed_end"] if segments else t_raw
 
 
 def write_subtitles(
@@ -247,16 +259,16 @@ def write_subtitles(
     audio_events: list[dict],
     segments: list[dict],
 ) -> None:
-    # 1. File .srt rời
+    # 1. File .srt rời (dùng trường 'sub' chuẩn kỹ thuật)
     srt_lines = []
     for idx, ev in enumerate(audio_events, start=1):
         srt_lines.append(str(idx))
         srt_lines.append(f"{fmt_srt_time(ev['start'])} --> {fmt_srt_time(ev['end'])}")
-        srt_lines.append(wrap_subtitle(ev["text"], max_chars=74))
+        srt_lines.append(wrap_subtitle(ev["sub"], max_chars=74))
         srt_lines.append("")
     srt_path.write_text("\n".join(srt_lines), encoding="utf-8-sig")
 
-    # 2. File .ass burn-in (Sub dưới đáy nền mờ + Banner tua nhanh góc trên)
+    # 2. File .ass burn-in (Sub ở đáy màn hình nền đen mờ + Banner tua nhanh sát cạnh trên)
     ass_header = [
         "[Script Info]",
         "ScriptType: v4.00+",
@@ -268,15 +280,15 @@ def write_subtitles(
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
         "Alignment, MarginL, MarginR, MarginV, Encoding",
-        "Style: SubBottom,Segoe UI,36,&H00FFFFFF,&H000000FF,&H00111111,&H99000000,-1,0,0,0,100,100,0,0,3,2,0,2,80,80,36,1",
-        "Style: FastBanner,Segoe UI,34,&H0000E5FF,&H000000FF,&H00111111,&HC0000000,-1,0,0,0,100,100,0,0,3,2,0,8,40,40,26,1",
+        "Style: SubBottom,Segoe UI,34,&H00FFFFFF,&H000000FF,&H00111111,&HB8000000,-1,0,0,0,100,100,0,0,3,2,0,2,80,80,22,1",
+        "Style: FastBanner,Segoe UI,30,&H0000E5FF,&H000000FF,&H00111111,&HD8000000,-1,0,0,0,100,100,0,0,3,2,0,8,40,40,10,1",
         "",
         "[Events]",
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
     events = []
     for ev in audio_events:
-        txt_ass = wrap_subtitle(ev["text"], max_chars=72).replace("\n", r"\N")
+        txt_ass = wrap_subtitle(ev["sub"], max_chars=74).replace("\n", r"\N")
         events.append(
             f"Dialogue: 0,{fmt_ass_time(ev['start'])},{fmt_ass_time(ev['end'])},SubBottom,,0,0,0,,{txt_ass}"
         )
@@ -285,7 +297,7 @@ def write_subtitles(
         if seg["speed"] > 1.01:
             skipped = seg["raw_end"] - seg["raw_start"]
             banner = (
-                f"[TUA NHANH {seg['speed']:.0f}x] Bo qua thoi gian cho thuc nghiem: "
+                f"[TUA NHANH {seg['speed']:.0f}x] Bo qua cho thuc nghiem: "
                 f"{fmt_mmss(seg['raw_start'])} -> {fmt_mmss(seg['raw_end'])} "
                 f"(~{skipped / 60:.1f} phut) — Giu nguyen log & ket qua"
             )
@@ -304,10 +316,11 @@ def run_build(
     manual_ff: list[str],
     voice_override: str | None,
     rate_override: str | None,
+    engine: str = "auto",
 ) -> None:
     ffmpeg_exe = get_ffmpeg()
     narration = json.loads(narration_path.read_text(encoding="utf-8-sig"))
-    voice = voice_override or narration.get("voice", "vi-VN-HoaiMyNeural")
+    voice = voice_override or narration.get("voice", "vi-VN-NamMinhNeural")
     rate = rate_override or narration.get("rate", "+5%")
     meta = json.loads(meta_path.read_text(encoding="utf-8-sig")) if (meta_path and meta_path.exists()) else {}
 
@@ -320,46 +333,51 @@ def run_build(
     segments = build_timeline_segments(raw_dur, fast_forwards)
     total_ed_dur = segments[-1]["ed_end"] if segments else raw_dur
 
-    # Gom toàn bộ câu thoại kèm mốc thời gian khởi phát trên timeline gốc
+    # Gom toàn bộ câu thoại kèm cặp (sub, tts)
     scene_starts = meta.get("scene_starts", {})
     raw_items = []
     if scene_starts:
         for sc in narration["scenes"]:
             base_raw = float(scene_starts.get(sc["id"], 0.0))
             for seg in sc["segments"]:
+                sub_txt = seg.get("sub") or seg.get("text", "")
+                tts_txt = seg.get("tts") or sub_txt
                 raw_items.append(
                     {
                         "ed_target": map_raw_to_edited(base_raw, segments) + float(seg.get("offset", 0.0)),
-                        "text": seg["text"],
+                        "sub": sub_txt,
+                        "tts": tts_txt,
                     }
                 )
     else:
-        # Chế độ chia đều khi không có meta JSON từ auto_record_demo.py
         all_segs = [seg for sc in narration["scenes"] for seg in sc["segments"]]
         step = max(4.0, (total_ed_dur - 4.0) / max(1, len(all_segs)))
         for idx, seg in enumerate(all_segs):
-            raw_items.append({"ed_target": 1.0 + idx * step, "text": seg["text"]})
+            sub_txt = seg.get("sub") or seg.get("text", "")
+            tts_txt = seg.get("tts") or sub_txt
+            raw_items.append({"ed_target": 1.0 + idx * step, "sub": sub_txt, "tts": tts_txt})
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     srt_out = out_path.with_suffix(".srt")
+    cache_dir = out_path.parent / "_tts_cache"
 
     with tempfile.TemporaryDirectory(prefix="tsp_vid_") as td:
         tmp_dir = Path(td)
-        print(f"[INFO] Dang tao {len(raw_items)} doan AI Voice ({voice}, {rate})...")
-        mp3_paths = asyncio.run(synthesize_tts_clips(raw_items, voice, rate, tmp_dir, ffmpeg_exe))
+        print(f"[INFO] Dang tao {len(raw_items)} doan AI Voice dong nhat ({voice}, {rate}, engine={engine})...", flush=True)
+        mp3_paths = asyncio.run(synthesize_tts_clips(raw_items, voice, rate, tmp_dir, cache_dir, ffmpeg_exe, engine=engine))
 
         audio_events = []
         cursor = 0.0
         for item, mp3_p in zip(raw_items, mp3_paths):
             dur = probe_duration(ffmpeg_exe, mp3_p)
             st = max(item["ed_target"], cursor)
-            audio_events.append({"start": st, "end": st + dur, "text": item["text"], "path": mp3_p})
+            audio_events.append({"start": st, "end": st + dur, "sub": item["sub"], "path": mp3_p})
             cursor = st + dur + 0.35
 
         ass_tmp = tmp_dir / "subs.ass"
         write_subtitles(srt_out, ass_tmp, audio_events, segments)
 
-        # Tạo filter_complex cho ffmpeg (cắt/tua nhanh video + ép >=1920x1080 + burn-in ASS + mix audio)
+        # Tạo filter_complex cho ffmpeg (cắt/tua nhanh video + ép 1920x1080 + burn-in ASS + mix audio)
         inputs = ["-i", str(video_path.resolve())]
         for ev in audio_events:
             inputs.extend(["-i", str(ev["path"].resolve())])
@@ -418,56 +436,72 @@ def run_build(
             "-preset",
             "medium",
             "-crf",
-            "18",
+            "20",
             "-pix_fmt",
             "yuv420p",
             "-c:a",
             "aac",
             "-b:a",
-            "192k",
-            "-movflags",
-            "+faststart",
+            "160k",
+            "-t",
+            f"{final_ed_dur:.3f}",
             str(out_path.resolve()),
         ]
-        print(f"[INFO] Dang render video 1080p ({final_ed_dur:.1f} giay) -> {out_path}")
-        proc = subprocess.run(cmd, cwd=str(tmp_dir), capture_output=True, text=True, encoding="utf-8", errors="replace")
-        if proc.returncode != 0:
-            raise RuntimeError(f"ffmpeg render that bai:\n{proc.stderr[-1500:]}")
+        print(f"[INFO] Dang render video 1080p ({final_ed_dur:.1f} giay) -> {out_path}", flush=True)
+        subprocess.run(cmd, check=True, cwd=str(tmp_dir))
 
     print(f"[DONE] Video hoan chinh: {out_path} (Thoi luong: {final_ed_dur / 60:.2f} phut)")
     print(f"[DONE] File phu de roi: {srt_out}")
 
 
-def run_self_test(root: Path) -> None:
-    """Tạo video test 1080p 8 giây có 2 câu edge-tts + phụ đề + banner tua nhanh để kiểm tra hệ thống."""
+def run_self_test(repo_root: Path) -> None:
+    """Tạo clip 1080p thử nghiệm 10 giây, kiểm tra ghép 1 giọng nam, banner tua nhanh và phụ đề."""
     ffmpeg_exe = get_ffmpeg()
     with tempfile.TemporaryDirectory(prefix="tsp_selftest_") as td:
-        tmp_dir = Path(td)
-        raw_mp4 = tmp_dir / "raw_test.mp4"
-        narr_json = tmp_dir / "narr_test.json"
-        meta_json = tmp_dir / "meta_test.json"
-        out_mp4 = tmp_dir / "final_test.mp4"
+        tdir = Path(td)
+        raw_mp4 = tdir / "raw_test.mp4"
+        narr_json = tdir / "narr_test.json"
+        meta_json = tdir / "meta_test.json"
+        out_mp4 = tdir / "final_test.mp4"
 
         subprocess.run(
             [
-                ffmpeg_exe, "-y", "-hide_banner",
-                "-f", "lavfi", "-i", "color=c=#1e293b:s=1920x1080:r=30:d=10",
-                "-c:v", "libx264", "-pix_fmt", "yuv420p", str(raw_mp4),
+                ffmpeg_exe,
+                "-y",
+                "-hide_banner",
+                "-f",
+                "lavfi",
+                "-i",
+                "color=c=#101828:s=1920x1080:r=30:d=10",
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                str(raw_mp4),
             ],
             check=True,
-            capture_output=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
         )
         narr_json.write_text(
             json.dumps(
                 {
-                    "voice": "vi-VN-HoaiMyNeural",
+                    "voice": "vi-VN-NamMinhNeural",
                     "rate": "+5%",
                     "scenes": [
                         {
-                            "id": "s1",
+                            "id": "scene_1",
                             "segments": [
-                                {"offset": 0.2, "text": "Kiểm thử hệ thống lồng tiếng tiếng Việt và phụ đề 1080p."},
-                                {"offset": 4.2, "text": "Kiểm thử đoạn tua nhanh kèm bảng thông báo trên màn hình."},
+                                {
+                                    "offset": 0.4,
+                                    "sub": "Kiểm thử phụ đề 1080p và giọng nam đồng nhất cho video demo TSP.",
+                                    "tts": "Kiểm thử phụ đề 1080 pê và giọng nam đồng nhất cho video đề mô Tê Ét Pê.",
+                                },
+                                {
+                                    "offset": 4.2,
+                                    "sub": "Đoạn giữa đang tua nhanh 10x và hiển thị banner minh bạch ở góc trên.",
+                                    "tts": "Đoạn giữa đang tua nhanh 10 lần và hiển thị bảng thông báo minh bạch ở góc trên.",
+                                },
                             ],
                         }
                     ],
@@ -477,10 +511,14 @@ def run_self_test(root: Path) -> None:
             encoding="utf-8",
         )
         meta_json.write_text(
-            json.dumps({"scene_starts": {"s1": 0.0}, "fast_forwards": [{"start": 3.0, "end": 8.0, "speed": 2.0}]}),
+            json.dumps(
+                {
+                    "scene_starts": {"scene_1": 0.0},
+                    "fast_forwards": [{"start": 3.0, "end": 8.0, "speed": 10.0}],
+                }
+            ),
             encoding="utf-8",
         )
-
         run_build(raw_mp4, narr_json, out_mp4, meta_json, [], None, None)
         final_dur = probe_duration(ffmpeg_exe, out_mp4)
         print(f"[SELF-TEST PASS] Output size={out_mp4.stat().st_size} bytes, duration={final_dur:.2f}s, srt={out_mp4.with_suffix('.srt').exists()}")
@@ -488,15 +526,16 @@ def run_self_test(root: Path) -> None:
 
 def main() -> None:
     root = Path(__file__).resolve().parent.parent
-    parser = argparse.ArgumentParser(description="Hậu kỳ video demo TSP (AI Voice + Phụ đề + Tua nhanh 1080p)")
+    parser = argparse.ArgumentParser(description="Hậu kỳ video demo TSP V2 (1 giọng nam + Phụ đề + Tua nhanh 10x 1080p)")
     parser.add_argument("--video", type=Path, help="Video màn hình thô (.mp4)")
     parser.add_argument("--narration", type=Path, default=root / "docs" / "video_narration.json")
     parser.add_argument("--meta", type=Path, default=None, help="File JSON mốc thời gian từ auto_record_demo.py")
     parser.add_argument("--fast-forward", action="append", default=[], help="Tua nhanh thủ công START-END:SPEED")
     parser.add_argument("--voice", type=str, default=None)
     parser.add_argument("--rate", type=str, default=None)
+    parser.add_argument("--engine", choices=["auto", "edge", "gtts"], default="auto")
     parser.add_argument("--out", type=Path, default=None)
-    parser.add_argument("--self-test", action="store_true", help="Chạy thử pipeline 1080p ngắn với edge-tts và ffmpeg")
+    parser.add_argument("--self-test", action="store_true", help="Chạy thử pipeline 1080p ngắn với AI Voice và ffmpeg")
     args = parser.parse_args()
 
     if args.self_test:
@@ -506,7 +545,7 @@ def main() -> None:
         raise FileNotFoundError("Can truyen --video <duong_dan_clip.mp4> hop le (hoac dung --self-test).")
 
     out_path = args.out or (args.video.parent / "demo_final.mp4")
-    run_build(args.video, args.narration, out_path, args.meta, args.fast_forward, args.voice, args.rate)
+    run_build(args.video, args.narration, out_path, args.meta, args.fast_forward, args.voice, args.rate, engine=args.engine)
 
 
 if __name__ == "__main__":

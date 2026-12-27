@@ -1,5 +1,5 @@
 {
-  "voice": "vi-VN-HoaiMyNeural",
+  "voice": "vi-VN-NamMinhNeural",
   "rate": "+5%",
   "scenes": [
     {
@@ -8,91 +8,142 @@
       "segments": [
         {
           "offset": 0.5,
-          "text": "Xin chào thầy Dương Thái Bảo và các bạn. Đây là video demo thực nghiệm tái lập cho Đề 2: Bài toán Người bán hàng TSP của nhóm 3 thành viên lớp COSC23040."
+          "sub": "Xin chào thầy Dương Thái Bảo và các bạn. Đây là video demo thực nghiệm tái lập cho Đề 2: Bài toán Người bán hàng TSP của nhóm 3 thành viên lớp Phân tích và thiết kế thuật toán.",
+          "tts": "Xin chào thầy Dương Thái Bảo và các bạn. Đây là video đề mô thực nghiệm tái lập cho Đề 2: Bài toán Người bán hàng Tê Ét Pê của nhóm 3 thành viên lớp Phân tích và thiết kế thuật toán."
         },
         {
-          "offset": 10.5,
-          "text": "Trước khi chạy thực nghiệm, màn hình đang hiển thị mã commit nộp bài trên nhánh main với trạng thái kho mã sạch, bảo đảm toàn bộ kết quả đều được sinh ra từ đúng phiên bản đã nộp."
+          "offset": 10.0,
+          "sub": "Trước khi chạy thực nghiệm, màn hình đang hiển thị mã commit nộp bài trên nhánh main bảo đảm toàn bộ kết quả đều được sinh ra từ đúng phiên bản đã nộp.",
+          "tts": "Trước khi chạy thực nghiệm, màn hình đang hiển thị mã com mít nộp bài trên nhánh mên, bảo đảm toàn bộ kết quả đều được sinh ra từ đúng phiên bản đã nộp."
         },
         {
-          "offset": 21.5,
-          "text": "Mục tiêu của bài toán TSP là tìm chu trình Hamilton có tổng độ dài nhỏ nhất đi qua n thành phố, một bài toán NP-khó. Nhóm triển khai đồng bộ 6 giải thuật bằng C++17 gồm 3 giải thuật chính xác là Vét cạn, Quy hoạch động Held-Karp, Nhánh cận và 3 giải thuật gần đúng gồm Nearest Neighbor, 2-opt và MST 2-Approximation."
+          "offset": 19.0,
+          "sub": "Bài toán TSP (NP-khó) tìm chu trình Hamilton ngắn nhất qua n thành phố. Nhóm hiện thực đồng bộ 6 giải thuật bằng C++17: Vét cạn, Held-Karp, Nhánh cận, Nearest Neighbor, 2-opt và MST 2-Approx.",
+          "tts": "Bài toán Tê Ét Pê thuộc lớp Nờ Pê khó, yêu cầu tìm chu trình Ha min tơn ngắn nhất qua nờ thành phố. Nhóm hiện thực đồng bộ 6 giải thuật bằng C cộng cộng 17 gồm Vét cạn, Hét Cáp, Nhánh cận, Láng giềng gần nhất, Hai óp và cây bao trùm nhỏ nhất hai xấp xỉ."
         }
       ]
     },
     {
       "id": "scene_2_env",
-      "title": "Môi trường & Cài đặt theo README",
+      "title": "Môi trường & Cài đặt",
       "segments": [
         {
           "offset": 0.5,
-          "text": "Tiếp theo là phần kiểm tra cấu hình máy đo thực tế gồm vi xử lý Intel Core i5-12450HX, RAM 12 gigabyte, hệ điều hành Windows 11, trình biên dịch MSVC C++17 cấu hình Release x64 tối ưu O2 cùng Python 3.14."
+          "sub": "Thí nghiệm đo trên Intel Core i5-12450HX, RAM 12 GB, Windows 11, trình biên dịch MSVC C++17 (Release x64) và Python 3.14.",
+          "tts": "Thí nghiệm được đo trên máy vi xử lý Intel Core i5 12450 H X, RAM 12 ghi ga bai, Windows 11, trình biên dịch C cộng cộng 17 cấu hình Release 64 bit và Pai thơn 3 chấm 14."
         },
         {
-          "offset": 14.0,
-          "text": "Theo hướng dẫn trong tệp README.md, nhóm tiến hành biên dịch toàn bộ project TSP_Project.sln ở cấu hình Release x64 bằng MSBuild để bảo đảm so sánh hiệu năng công bằng giữa cả 6 giải thuật."
+          "offset": 11.5,
+          "sub": "Nhóm biên dịch toàn bộ solution ở cấu hình Release x64 tối ưu tốc độ để bảo đảm so sánh công bằng cho cả 6 giải thuật.",
+          "tts": "Nhóm tiến hành biên dịch toàn bộ mã nguồn ở cấu hình tối ưu tốc độ, bảo đảm so sánh thời gian chạy công bằng cho cả 6 giải thuật."
         }
       ]
     },
     {
       "id": "scene_3_exp",
-      "title": "Chạy thực nghiệm chính",
+      "title": "Chạy thực nghiệm tái lập",
       "segments": [
         {
           "offset": 0.5,
-          "text": "Bước một, chạy script generate_data.py để sinh tự động 185 tệp dữ liệu dot tsp thuộc 4 bộ: ngẫu nhiên Euclid từ n bằng 5 đến 500, trường hợp xấu cho Nhánh cận, trường hợp xấu cho Nearest Neighbor và bộ phi Metric."
+          "sub": "Bước một, chạy script generate_data.py để sinh tự động 185 tệp dữ liệu .tsp thuộc 4 bộ: ngẫu nhiên Euclid từ n bằng 5 đến 500, trường hợp xấu cho Nhánh cận, trường hợp xấu cho Nearest Neighbor và bộ phi Metric.",
+          "tts": "Bước một, chạy script sinh dữ liệu để tạo tự động 185 tệp chấm Tê Ét Pê thuộc 4 bộ: ngẫu nhiên Ơ clít từ nờ bằng 5 đến 500, trường hợp xấu cho Nhánh cận, bẫy tham lam cho Láng giềng gần nhất và bộ phi mê tríc."
         },
         {
-          "offset": 12.0,
-          "text": "Bước hai, chạy bộ kiểm thử tính đúng với cờ test. Chương trình xác minh toàn bộ 30 đồ thị Euclid và 6 đồ thị phi Metric, đạt 275 ca kiểm thử thành công và 0 lỗi."
+          "offset": 8.0,
+          "sub": "Bước hai, chạy kiểm thử chéo tính đúng với cờ test: xác minh 30 đồ thị Euclid và 6 đồ thị phi Metric, đạt 275 lượt kiểm thử thành công và 0 lỗi.",
+          "tts": "Bước hai, chạy bộ kiểm thử chéo tính đúng: xác minh 30 đồ thị Ơ clít và 6 đồ thị phi mê tríc, đạt trọn vẹn 275 lượt kiểm thử thành công và 0 lỗi."
         },
         {
-          "offset": 24.0,
-          "text": "Bước ba, chạy đo thực nghiệm toàn bộ 185 đầu vào với cờ benchmark. Quá trình đo thực tế mất khoảng 11 phút chủ yếu do Nhánh cận chạm giới hạn timeout 30 giây ở 20 lượt trên bộ bẫy tham lam."
+          "offset": 17.0,
+          "sub": "Bước ba, chạy benchmark toàn bộ 185 đầu vào với cờ benchmark (mất khoảng 10 phút thực tế chủ yếu do Nhánh cận chạm ngưỡng 30 giây ở 20 lượt bẫy tham lam).",
+          "tts": "Bước ba, chạy đo thực nghiệm toàn bộ 185 đầu vào. Quá trình đo thực tế mất khoảng 10 phút chủ yếu do Nhánh cận chạm ngưỡng 30 giây ở 20 lượt bẫy tham lam."
         },
         {
-          "offset": 42.0,
-          "text": "Phần chờ đợi giữa chừng được tua nhanh 5 lần và hiển thị rõ mốc thời gian đã bỏ qua ở góc trên màn hình, hoàn toàn không chỉnh sửa hay thay đổi log kết quả đầu ra."
+          "offset": 33.0,
+          "sub": "Phần chờ đợi thực nghiệm được tua nhanh 10 lần và hiển thị rõ mốc thời gian đã bỏ qua ở góc trên màn hình; toàn bộ log và số liệu đầu ra giữ nguyên không chỉnh sửa.",
+          "tts": "Phần chờ đợi thực nghiệm được tua nhanh 10 lần và ghi rõ mốc thời gian đã bỏ qua ở góc trên màn hình; toàn bộ nhật ký và số liệu đầu ra được giữ nguyên bản."
         },
         {
-          "offset": 156.0,
-          "text": "Sau khi benchmark hoàn tất và ghi đầy đủ tệp raw_results.csv cùng summary.csv, nhóm chạy script plot_charts.py để xuất tự động toàn bộ 15 biểu đồ PNG độ phân giải cao vào thư mục charts."
+          "offset": 91.0,
+          "sub": "Sau khi ghi xong raw_results.csv và summary.csv, script plot_charts.py tự động xuất 15 biểu đồ PNG độ phân giải cao.",
+          "tts": "Sau khi ghi xong tệp số liệu thô và tệp tổng hợp C Ét Vê, script vẽ đồ thị tự động xuất 15 biểu đồ độ phân giải cao."
         }
       ]
     },
     {
       "id": "scene_4_results",
-      "title": "Đối chiếu bảng số liệu & đồ thị trong báo cáo",
+      "title": "Lý thuyết, Bảng số liệu & Biểu đồ thực nghiệm",
       "segments": [
         {
           "offset": 0.5,
-          "text": "Kiểm tra nhanh tệp summary.csv cho thấy kết quả khớp hoàn toàn với các bảng thống kê trong báo cáo: tại n bằng 20, Held-Karp ổn định ở mức 505 phẩy 52 mili-giây còn Nhánh cận có phương sai lớn hơn."
+          "sub": "Trên terminal là bảng tóm tắt summary.csv vừa đo, hoàn toàn trùng khớp với các bảng số liệu trình bày trong báo cáo.",
+          "tts": "Trên màn hình đang hiển thị bảng số liệu tóm tắt vừa đo được, hoàn toàn trùng khớp với kết quả trình bày trong báo cáo."
         },
         {
-          "offset": 13.5,
-          "text": "Trên miền kích thước lớn n bằng 500, giải thuật 2-opt cho hành trình ngắn nhất đạt trung bình 17.251 đơn vị trong 45 phẩy 83 mili-giây, còn MST 2-Approx và Nearest Neighbor chạy chỉ quanh 1 phẩy 5 mili-giây."
+          "offset": 9.0,
+          "sub": "Về mặt lý thuyết ở Bảng 2.1: Vét cạn tốn thời gian O(n!), Held-Karp đạt O(n²·2ⁿ) nhờ quy hoạch động bitmask, Nhánh cận cắt tỉa không gian tìm kiếm, còn 3 giải thuật gần đúng chạy trong thời gian đa thức O(n²).",
+          "tts": "Về mặt lý thuyết ở Bảng 2 chấm 1: Vét cạn có độ phức tạp giai thừa nờ, Hét Cáp giảm còn nờ bình phương nhân 2 mũ nờ nhờ quy hoạch động bít mát, Nhánh cận cắt tỉa nhánh tìm kiếm, còn 3 giải thuật gần đúng đều chạy trong thời gian đa thức nờ bình phương."
         },
         {
-          "offset": 27.5,
-          "text": "Các biểu đồ so sánh tổng hợp 6 thuật toán, đường lý thuyết thang log và biểu đồ đánh đổi tốc độ với chất lượng trong báo cáo PDF đều được sinh trực tiếp từ chính tệp summary.csv vừa đo."
+          "offset": 29.0,
+          "sub": "Hình 4.1 cho thấy sự phân tách hai miền rõ rệt: nhóm Chính xác bùng nổ hàm mũ từ n ≤ 20, còn nhóm Gần đúng mở rộng mượt mà tới n = 500 trên thang log.",
+          "tts": "Hình 4 chấm 1 cho thấy hai miền tách biệt rõ rệt: nhóm Chính xác bùng nổ hàm mũ trong miền nờ nhỏ hơn hoặc bằng 20, còn nhóm Gần đúng mở rộng mượt mà tới 500 thành phố trên thang lô ga rít."
+        },
+        {
+          "offset": 49.0,
+          "sub": "Xét riêng nhóm Chính xác: Vét cạn vượt giới hạn 30 giây từ n = 12; Held-Karp ổn định đúng đường lý thuyết ở mức 401 mili-giây tại n = 20, còn Nhánh cận có phương sai lớn khoảng 4,3 giây.",
+          "tts": "Xét riêng nhóm Chính xác: Vét cạn vượt ngưỡng 30 giây ngay từ nờ bằng 12; Hét Cáp bám sát đường lý thuyết rất ổn định chỉ 401 mi li giây tại nờ bằng 20, trong khi Nhánh cận biến thiên mạnh ở mức 4 phẩy 3 giây."
+        },
+        {
+          "offset": 69.0,
+          "sub": "Về chất lượng lời giải trên miền giao n = 5 đến 20: 2-opt đạt sai lệch rất thấp dưới 3,1%, Nearest Neighbor lệch trung bình 14 đến 22%, còn MST 2-Approx luôn nằm dưới ngưỡng bảo chứng +100%.",
+          "tts": "Về chất lượng lời giải từ 5 đến 20 thành phố: Hai óp đạt độ chính xác rất cao với sai lệch dưới 3 phẩy 1 phần trăm, Láng giềng gần nhất lệch từ 14 đến 22 phần trăm, còn cây bao trùm nhỏ nhất hai xấp xỉ luôn giữ dưới ngưỡng bảo chứng 100 phần trăm."
+        },
+        {
+          "offset": 91.0,
+          "sub": "Biểu đồ đánh đổi tốc độ và chất lượng khẳng định: 2-opt tối ưu nhất cho bài toán vừa và lớn (chỉ ~24,5 mili-giây ở n = 500 cho hành trình ngắn nhất 17.251 đơn vị), còn MST 2-Approx và Nearest Neighbor chạy dưới 1 mili-giây.",
+          "tts": "Biểu đồ đánh đổi tốc độ và chất lượng khẳng định: Hai óp cân bằng tốt nhất khi chỉ mất 24 phẩy 5 mi li giây ở 500 thành phố cho hành trình ngắn nhất 17 nghìn 251 đơn vị, còn hai giải thuật tham lam và cây bao trùm chạy cực nhanh dưới 1 mi li giây."
+        },
+        {
+          "offset": 112.0,
+          "sub": "Toàn bộ số liệu chi tiết trong Bảng 4.3 và 4.4 của báo cáo PDF đều được tái lập chính xác từ thực nghiệm vừa chạy.",
+          "tts": "Toàn bộ số liệu chi tiết trong Bảng 4 chấm 3 và 4 chấm 4 của báo cáo đều khớp hoàn toàn với kết quả thực nghiệm vừa chạy."
         }
       ]
     },
     {
       "id": "scene_5_bonus",
-      "title": "Phần mở rộng & điểm thưởng",
+      "title": "Phần mở rộng & 3 bài luyện tập",
       "segments": [
         {
           "offset": 0.5,
-          "text": "Về phần mở rộng và điểm thưởng, nhóm đã cài đặt thêm giải thuật tùy chọn MST 2-Approximation cùng các kịch bản trường hợp xấu nhất và phi Metric."
+          "sub": "Sang phần mở rộng, nhóm kiểm chứng hành vi các giải thuật trên bộ dữ liệu trường hợp xấu nhất và bộ phi Metric mất bất đẳng thức tam giác.",
+          "tts": "Sang phần mở rộng, nhóm kiểm chứng hành vi các giải thuật trên các bộ dữ liệu trường hợp xấu nhất và bộ phi mê tríc không thỏa bất đẳng thức tam giác."
         },
         {
-          "offset": 11.0,
-          "text": "Biểu đồ cho thấy khi mất bất đẳng thức tam giác ở bộ non-metric, bảo chứng 2 lần tối ưu bị phá vỡ với sai lệch lên tới hơn 28 nghìn phần trăm; còn trên bẫy tham lam wc_nn, Nearest Neighbor lệch tới gần 23 phần trăm trong khi 2-opt và MST đạt sai lệch 0 phần trăm."
+          "offset": 8.5,
+          "sub": "Trên dữ liệu phi Metric, MST 2-Approx bị phá vỡ bảo chứng 2 lần tối ưu với sai lệch lên tới hơn 28 nghìn phần trăm; còn trên bẫy tham lam wc_nn, Nearest Neighbor lệch gần 23% trong khi 2-opt và MST vẫn đạt sai lệch 0%.",
+          "tts": "Trên dữ liệu phi mê tríc, giải thuật cây bao trùm hai xấp xỉ bị phá vỡ bảo chứng 2 lần tối ưu với sai lệch hơn 28 nghìn phần trăm; còn trên bẫy tham lam, Láng giềng gần nhất lệch gần 23 phần trăm trong khi Hai óp và cây bao trùm vẫn đạt chuẩn 0 phần trăm sai lệch."
         },
         {
-          "offset": 27.5,
-          "text": "Ngoài ra, nhóm cũng hoàn thành và kiểm thử cả 3 bài luyện tập mở rộng của đề bài gồm CSES Hamiltonian Flights, LeetCode 847 và LeetCode 943 đều đạt kết quả Accepted."
+          "offset": 30.0,
+          "sub": "Bảng 4.5 cho thấy thêm trên bẫy cụm rời rạc wc_bnb ở n = 14, số phép toán của Nhánh cận tăng vọt 10,43 lần so với dữ liệu ngẫu nhiên thông thường.",
+          "tts": "Bảng 4 chấm 5 cũng chỉ rõ trên bẫy cụm rời rạc ở 14 thành phố, số phép toán của Nhánh cận tăng vọt gấp 10 phẩy 43 lần so với dữ liệu ngẫu nhiên thông thường."
+        },
+        {
+          "offset": 48.0,
+          "sub": "Ngoài thực nghiệm chính, nhóm hoàn thành 3 bài luyện tập nâng cao. Bài thứ nhất là CSES 1690 Hamiltonian Flights, áp dụng quy hoạch động bitmask tương tự Held-Karp và đạt Accepted.",
+          "tts": "Bên cạnh thực nghiệm chính, nhóm đã hoàn thành cả 3 bài luyện tập nâng cao. Bài thứ nhất là C Ét E Ét 1690 đếm đường đi Ha min tơn bằng quy hoạch động bít mát, đạt kết quả chấp nhận."
+        },
+        {
+          "offset": 63.0,
+          "sub": "Bài thứ hai là LeetCode 847 Shortest Path Visiting All Nodes, dùng BFS theo trạng thái bitmask đạt 0 mili-giây Accepted.",
+          "tts": "Bài thứ hai là Lít Cốt 847 tìm đường đi ngắn nhất qua mọi đỉnh, sử dụng duyệt theo chiều rộng kết hợp bít mát, đạt 0 mi li giây chấp nhận."
+        },
+        {
+          "offset": 78.0,
+          "sub": "Bài thứ ba là LeetCode 943 Find the Shortest Superstring, quy về bài toán đường đi Hamilton ngắn nhất và giải bằng quy hoạch động bitmask, cũng đạt kết quả Accepted.",
+          "tts": "Bài thứ ba là Lít Cốt 943 tìm siêu xâu ngắn nhất, được quy về đường đi Ha min tơn ngắn nhất và giải bằng quy hoạch động bít mát, đạt kết quả chấp nhận."
         }
       ]
     },
@@ -102,7 +153,8 @@
       "segments": [
         {
           "offset": 0.5,
-          "text": "Toàn bộ mã nguồn, dữ liệu, số liệu thô, biểu đồ và báo cáo PDF đã sẵn sàng khớp hoàn toàn với commit vừa demo. Cảm ơn thầy đã theo dõi video."
+          "sub": "Toàn bộ mã nguồn, dữ liệu, số liệu thô, biểu đồ và báo cáo PDF khớp hoàn toàn với commit vừa demo. Cảm ơn thầy và các bạn đã theo dõi video.",
+          "tts": "Toàn bộ mã nguồn, dữ liệu, số liệu thô, biểu đồ và báo cáo Pê Đê Ép khớp hoàn toàn với com mít vừa đề mô. Cảm ơn thầy và các bạn đã theo dõi video."
         }
       ]
     }
