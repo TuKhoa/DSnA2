@@ -237,10 +237,10 @@ def run_build(
     rate_override: str | None,
 ) -> None:
     ffmpeg_exe = get_ffmpeg()
-    narration = json.loads(narration_path.read_text(encoding="utf-8"))
+    narration = json.loads(narration_path.read_text(encoding="utf-8-sig"))
     voice = voice_override or narration.get("voice", "vi-VN-HoaiMyNeural")
     rate = rate_override or narration.get("rate", "+5%")
-    meta = json.loads(meta_path.read_text(encoding="utf-8")) if (meta_path and meta_path.exists()) else {}
+    meta = json.loads(meta_path.read_text(encoding="utf-8-sig")) if (meta_path and meta_path.exists()) else {}
 
     raw_dur = probe_duration(ffmpeg_exe, video_path)
     fast_forwards = parse_fast_forward_args(manual_ff)
