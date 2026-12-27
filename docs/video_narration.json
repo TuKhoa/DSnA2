@@ -43,19 +43,19 @@
           "text": "Bước một, chạy script generate_data.py để sinh tự động 185 tệp dữ liệu dot tsp thuộc 4 bộ: ngẫu nhiên Euclid từ n bằng 5 đến 500, trường hợp xấu cho Nhánh cận, trường hợp xấu cho Nearest Neighbor và bộ phi Metric."
         },
         {
-          "offset": 15.0,
-          "text": "Bước hai, chạy bộ kiểm thử tính đúng với cờ gạch-gạch test. Chương trình xác minh toàn bộ 30 đồ thị Euclid và 6 đồ thị phi Metric, đạt 275 ca kiểm thử thành công và 0 lỗi."
+          "offset": 12.0,
+          "text": "Bước hai, chạy bộ kiểm thử tính đúng với cờ test. Chương trình xác minh toàn bộ 30 đồ thị Euclid và 6 đồ thị phi Metric, đạt 275 ca kiểm thử thành công và 0 lỗi."
         },
         {
-          "offset": 27.5,
-          "text": "Bước ba, chạy đo thực nghiệm toàn bộ 185 đầu vào với cờ gạch-gạch benchmark. Quá trình đo thực tế mất khoảng 11 phút chủ yếu do Nhánh cận chạm giới hạn timeout 30 giây ở 20 lượt trên bộ bẫy tham lam."
+          "offset": 24.0,
+          "text": "Bước ba, chạy đo thực nghiệm toàn bộ 185 đầu vào với cờ benchmark. Quá trình đo thực tế mất khoảng 11 phút chủ yếu do Nhánh cận chạm giới hạn timeout 30 giây ở 20 lượt trên bộ bẫy tham lam."
         },
         {
-          "offset": 41.0,
-          "text": "Phần chờ đợi giữa chừng được tua nhanh 10 lần và hiển thị rõ mốc thời gian đã bỏ qua ở góc trên màn hình, hoàn toàn không chỉnh sửa hay thay đổi log kết quả đầu ra."
+          "offset": 42.0,
+          "text": "Phần chờ đợi giữa chừng được tua nhanh 5 lần và hiển thị rõ mốc thời gian đã bỏ qua ở góc trên màn hình, hoàn toàn không chỉnh sửa hay thay đổi log kết quả đầu ra."
         },
         {
-          "offset": 54.0,
+          "offset": 156.0,
           "text": "Sau khi benchmark hoàn tất và ghi đầy đủ tệp raw_results.csv cùng summary.csv, nhóm chạy script plot_charts.py để xuất tự động toàn bộ 15 biểu đồ PNG độ phân giải cao vào thư mục charts."
         }
       ]
