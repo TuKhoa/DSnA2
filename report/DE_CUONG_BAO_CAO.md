@@ -10,12 +10,12 @@
   - Thành viên 1: `[Họ tên - MSSV]`
   - Thành viên 2: `[Họ tên - MSSV]`
   - Thành viên 3: `[Họ tên - MSSV]`
-- **Cấu hình máy đo thực nghiệm** *(TV2 điền khi chạy benchmark)*:
-  - CPU: `[...]`
-  - RAM: `[...]`
-  - Hệ điều hành: `[Windows ...]`
-  - Ngôn ngữ & Trình biên dịch: `C++17 — Visual Studio 2022 (MSVC v143), cấu hình Release x64 (/O2)`
-  - Công cụ xử lý số liệu & vẽ đồ thị: `Python 3.x (pandas, numpy, matplotlib)`
+- **Cấu hình máy đo thực nghiệm**:
+  - CPU: `12th Gen Intel(R) Core(TM) i5-12450HX (12 luồng logic)`
+  - RAM: `12 GB (11,71 GiB khả dụng)`
+  - Hệ điều hành: `Windows 11 (Build 10.0.26300, 64-bit)`
+  - Ngôn ngữ & Trình biên dịch: `C++17 — MSVC 19.44.35228 (x64), cấu hình Release x64 (/O2)`
+  - Công cụ xử lý số liệu & vẽ đồ thị: `Python 3.14.3 (pandas 3.0.1, numpy 2.4.3, matplotlib 3.10.8)`
 
 ---
 
@@ -365,7 +365,24 @@ Mỗi mức dùng 5 ma trận với `seed = 1000 * n + run_id`, tổng cộng 18
 
 **Quy ước đếm của TV2.** `comparisons` đếm các kiểm tra thuộc tập và so chi phí của Held–Karp, cùng các so sánh để chọn cặp và dừng của 2-opt. `assignments` đếm ghi vào bảng DP, parent, tour và cập nhật trạng thái chọn nghiệm hoặc truy vết. Với đảo đoạn, mỗi lần đổi chỗ ghi hai ô. `extra_steps` đếm đoạn đảo của 2-opt. Hai thuật toán TV2 không dùng đệ quy. 2-opt giữ các phép đếm của Nearest Neighbor đã dùng để khởi tạo. Kiểm tra đầu vào và xác minh tour không thuộc bộ đếm cốt lõi. Tổng phép toán là tổng bốn trường theo interface chung.
 
-**Đo và tổng hợp.** Thời gian tính bằng mili giây quanh lời gọi solver với `steady_clock`. Với heuristic ở $n\le30$, lấy trung bình 200 lời gọi trên cùng đầu vào và bộ đếm của lượt đầu. CSV thô giữ từng lượt, gồm các cờ hợp lệ và timeout. CSV tổng hợp lấy mean và độ lệch chuẩn mẫu từ các lượt hợp lệ hoàn thành đúng hạn, tính gap khi $OPT>0$. Số liệu chính thức và cấu hình máy sẽ được điền sau khi nhóm chạy bản tích hợp bằng MSVC Release x64 `/O2`.
+**Đo và tổng hợp.** Thời gian tính bằng mili giây quanh lời gọi solver với `steady_clock`. Với heuristic ở $n\le30$, lấy trung bình 200 lời gọi trên cùng đầu vào và bộ đếm của lượt đầu. CSV thô giữ từng lượt, gồm các cờ hợp lệ và timeout. CSV tổng hợp lấy mean và độ lệch chuẩn mẫu từ các lượt hợp lệ hoàn thành đúng hạn, tính gap khi $OPT>0$. Số liệu chi tiết đầy đủ cho toàn bộ 185 tệp đầu vào được lưu tại `results/summary.csv`; bảng dưới đây trích các mốc tiêu biểu trên bản tích hợp (`Release x64 /O2`):
+
+| Bộ dữ liệu & $n$ | Thuật toán | Thời gian TB ± Std (ms) | Số phép toán TB | Độ dài tour TB / Sai lệch TB so với OPT |
+| --- | --- | ---: | ---: | ---: |
+| `random_euclid`, $n=11$ | Vét cạn (`BruteForce`) | $227{,}59 \pm 39{,}47$ | $138\,659\,678{,}8$ | $2\,903{,}50$ ($0{,}00\%$) |
+| `random_euclid`, $n=14$ | Nhánh cận (`BranchAndBound`) | $3{,}70 \pm 3{,}35$ | $1\,706\,927{,}6$ | $3\,274{,}09$ ($0{,}00\%$) |
+| `random_euclid`, $n=14$ | Held–Karp (`HeldKarp`) | $4{,}09 \pm 0{,}79$ | $1\,582\,515{,}8$ | $3\,274{,}09$ ($0{,}00\%$) |
+| `random_euclid`, $n=20$ | Held–Karp (`HeldKarp`) | $505{,}52 \pm 42{,}35$ | $195\,890\,999{,}4$ | $4\,061{,}81$ ($0{,}00\%$) |
+| `random_euclid`, $n=20$ | Nhánh cận (`BranchAndBound`) | $5\,393{,}64 \pm 11\,351{,}83$ | $3\,463\,316\,217{,}2$ | $4\,061{,}81$ ($0{,}00\%$) |
+| `random_euclid`, $n=20$ | `2-opt` | $0{,}0045 \pm 0{,}0010$ | $1\,250{,}8$ | $4\,189{,}59$ ($+3{,}04\%$) |
+| `random_euclid`, $n=20$ | `NearestNeighbor` | $0{,}0028 \pm 0{,}0015$ | $339{,}8$ | $4\,660{,}32$ ($+14{,}14\%$) |
+| `random_euclid`, $n=20$ | `MST2Approx` | $0{,}0024 \pm 0{,}0012$ | $1\,621{,}0$ | $5\,095{,}75$ ($+25{,}33\%$) |
+| `random_euclid`, $n=500$ | `MST2Approx` | $1{,}46 \pm 0{,}19$ | $789\,563{,}8$ | $22\,816{,}16$ (không có OPT) |
+| `random_euclid`, $n=500$ | `NearestNeighbor` | $1{,}53 \pm 0{,}32$ | $188\,175{,}4$ | $20\,994{,}65$ (không có OPT) |
+| `random_euclid`, $n=500$ | `2-opt` | $45{,}83 \pm 6{,}03$ | $10\,730\,165{,}8$ | $17\,251{,}61$ (không có OPT) |
+| `wc_bnb`, $n=14$ | Nhánh cận (`BranchAndBound`) | $19{,}78 \pm 0{,}93$ | $17\,800\,439{,}4$ | $2\,650{,}24$ ($0{,}00\%$) |
+| `wc_nn`, $n=18$ | `NearestNeighbor` / `2-opt` / `MST2Approx` | $0{,}0028$ / $0{,}0059$ / $0{,}0040$ | $264{,}0$ / $1\,297{,}2$ / $1\,364{,}2$ | $+22{,}84\%$ / $0{,}00\%$ / $0{,}00\%$ |
+| `non_metric`, $n=10$ | `MST2Approx` / `NearestNeighbor` / `2-opt` | $0{,}0008$ / $0{,}0006$ / $0{,}0011$ | $414{,}6$ / $99{,}8$ / $250{,}2$ | $+28\,090{,}02\%$ / $+1\,380{,}84\%$ / $0{,}00\%$ |
 
 ### 4.2. Đồ thị so sánh thời gian & số phép toán *(TV3)*
 - Chèn ảnh từ `charts/`:
@@ -377,19 +394,18 @@ Mỗi mức dùng 5 ma trận với `seed = 1000 * n + run_id`, tổng cộng 18
   - `06_worst_case_comparison.png`: So sánh Average-case vs Worst-case (Nhánh cận & Nearest Neighbor).
 
 ### 4.3. Biện luận kết quả *(TV3)*
-*(Ghi chú: Các nhận định dưới đây dựa trên đặc tính lý thuyết và cấu trúc thực nghiệm; nhóm sẽ bổ sung các con số đo thực tế từ `results/summary.csv` vào các vị trí `[...]` sau khi ghép đủ 6 thuật toán của cả 3 thành viên).*
-
-> **Ghi chú bàn giao TV3 về bộ nhớ Held–Karp.** Mốc khoảng 188 MB bên dưới cần đối chiếu với mã TV2 hiện tại. Do đỉnh 0 nằm ngoài bitmask, mỗi bảng có $(n-1)2^{n-1}$ ô. Với `double` 8 byte và `int` 4 byte trên MSVC x64, hai bảng `dp` và `parent` chiếm tổng cộng 25,5 MiB tại $n=18$ và 114 MiB tại $n=20$. Đây là dung lượng tính từ số ô hai bảng. Khi biện luận về cache, TV3 đối chiếu thêm dung lượng L3 của máy đo và kết quả thực nghiệm.
+*(Các số liệu thực nghiệm bên dưới được trích trực tiếp từ tệp `results/summary.csv` đo trên bản tích hợp 6 thuật toán của cả 3 thành viên).*
 
 1. **So khớp giữa số liệu thực nghiệm và đường lý thuyết**:
-   - **Nhóm Chính xác**: Trên thang log, đường thực nghiệm của Vét cạn bám sát đường lý thuyết $c \cdot (n-1)!$ và nhanh chóng vượt ngưỡng thời gian thực tế quanh $n \approx 11\text{–}12$. Held–Karp có độ dốc ổn định theo $c \cdot n^2 \cdot 2^n$ tới $n = 20$ (`[... ms]` tại $n=20$).
-   - **Nhánh cận (Average vs Worst-case)**: Trên dữ liệu `random_euclid`, nhờ cận trên tham lam và sắp xếp đỉnh kề, Nhánh cận cắt tỉa hiệu quả và thường nhanh hơn Held–Karp ở dải $n \approx 14\text{–}18$; tuy nhiên phương sai (`std`) rất lớn và ở $n=20$ có thể xuất hiện bộ test khó làm thời gian tăng vọt. Trên bộ `wc_bnb` (cụm 3 đỉnh rời rạc), số phép toán của Nhánh cận tăng gấp `[...]` lần so với ngẫu nhiên do cận dưới $2$-cạnh-nhỏ-nhất bị lỏng.
-   - **Nhóm Gần đúng**: Cả Nearest Neighbor, MST 2-Approx và 2-opt đều có tốc độ tăng đa thức (quanh $O(n^2)$), chạy $n = 500$ chỉ mất `[... ms]`.
+   - **Nhóm Chính xác**: Trên thang log (`01_exact_time_log.png`, `02_exact_ops_log.png`), đường thực nghiệm của Vét cạn bám sát đường lý thuyết $c \cdot (n-1)!$ và đạt $227{,}59 \pm 39{,}47\text{ ms}$ ($138{,}66 \times 10^6$ phép toán) tại $n = 11$, nhanh chóng vượt ngưỡng thời gian thực tế quanh $n \approx 11\text{–}12$. Held–Karp có độ dốc ổn định theo $c \cdot n^2 \cdot 2^n$ tới $n = 20$ ($505{,}52 \pm 42{,}35\text{ ms}$ và $195{,}89 \times 10^6$ phép toán tại $n = 20$).
+   - **Nhánh cận (Average vs Worst-case)**: Trên dữ liệu `random_euclid`, nhờ cận trên tham lam và sắp xếp đỉnh kề, Nhánh cận cắt tỉa hiệu quả và nhanh hơn Held–Karp về thời gian trung bình ở mốc $n = 14$ ($3{,}70\text{ ms}$ so với $4{,}09\text{ ms}$); tuy nhiên phương sai (`std`) rất lớn và từ $n = 16$ đến $n = 20$ xuất hiện bộ test khó làm thời gian trung bình tăng vọt lên $5\,393{,}64 \pm 11\,351{,}83\text{ ms}$ ($3\,463{,}32 \times 10^6$ phép toán tại $n = 20$). Trên bộ `wc_bnb` tại $n = 14$ (cụm 3 đỉnh rời rạc), số phép toán của Nhánh cận tăng gấp **$10{,}43$ lần** so với `random_euclid` ($17\,800\,439{,}4$ so với $1\,706\,927{,}6$ phép toán; thời gian tăng từ $3{,}70\text{ ms}$ lên $19{,}78\text{ ms}$) do cận dưới $2$-cạnh-nhỏ-nhất bị lỏng. Đáng chú ý, trên bộ `wc_nn` từ $n = 14$ đến $n = 20$, Nhánh cận cũng quá hạn 30 giây ($5/5$ lượt), nên Held–Karp đóng vai trò chuẩn `OPT` duy nhất hoàn thành đúng hạn trên dải này.
+   - **Nhóm Gần đúng**: Cả Nearest Neighbor, MST 2-Approx và 2-opt đều có tốc độ tăng đa thức (quanh $O(n^2)$ trên `03_approx_time.png` và `04_approx_ops.png`), chạy $n = 500$ chỉ mất lần lượt **$1{,}53\text{ ms}$** (`NearestNeighbor`), **$1{,}46\text{ ms}$** (`MST2Approx`) và **$45{,}83\text{ ms}$** (`2-opt`).
 2. **Nguyên nhân sai lệch giữa lý thuyết $O/\Theta$ và thời gian chạy thực tế**:
-   - **Hằng số ẩn & Chi phí tổ chức dữ liệu**: Held–Karp dùng mảng phẳng $(2^n \cdot n)$ nên có tính cục bộ bộ nhớ tốt ở $n \le 16$, nhưng khi $n = 18\text{–}20$ kích thước bảng DP (~188 MB) vượt quá dung lượng L3 Cache của CPU gây tăng tỉ lệ *cache miss*, làm thời gian tăng nhanh hơn một chút so với tỉ lệ số phép toán.
-   - **Độ nhạy theo phân bố dữ liệu**: Phép đếm thao tác cơ bản (`OpCounter`) của Nhánh cận và số vòng lặp của 2-opt phụ thuộc trực tiếp vào phân bố hình học của điểm đầu vào.
+   - **Hằng số ẩn & Chi phí tổ chức dữ liệu**: Held–Karp bỏ đỉnh $0$ khỏi bitmask nên hai bảng `dp` (`double`, 8 byte) và `parent` (`int`, 4 byte) có tổng cộng $25{,}5\text{ MiB}$ ở $n = 18$ và lên tới **$114\text{ MiB}$** ở $n = 20$ ($(n-1)2^{n-1}$ trạng thái). Kích thước mảng phẳng $114\text{ MiB}$ tại $n = 20$ vượt xa dung lượng L3 Cache của CPU `i5-12450HX`, gây tăng tỉ lệ *cache miss*, khiến thời gian tăng từ $130{,}22\text{ ms}$ ($n=18$) lên $505{,}52\text{ ms}$ ($n=20$).
+   - **Độ nhạy theo phân bố dữ liệu**: Phép đếm thao tác cơ bản (`OpCounter`) của Nhánh cận và số lần duyệt cải thiện của 2-opt phụ thuộc trực tiếp vào phân bố hình học của điểm đầu vào; ở $n \le 30$ chi phí đo siêu nhỏ cũng chịu ảnh hưởng nhiễu hệ điều hành dù đã lấy trung bình 200 lượt.
 3. **So sánh chất lượng lời giải & Khuyến nghị lựa chọn giải thuật**:
-   - **Chất lượng trên Metric TSP ($n \in [5..20]$)**: `2-opt` đạt sai lệch thấp nhất (`[... %]`), tiếp theo là `Nearest Neighbor` (`[... %]`) và `MST 2-Approx` (`[... %]`, luôn nằm dưới trần $+100\%$). Trên bộ `wc_nn` (bẫy tham lam 1D), `Nearest Neighbor` bị lệch `[... %]` trong khi `MST 2-Approx` và `2-opt` xử lý tốt hơn nhiều.
+   - **Chất lượng trên Metric TSP ($n \in [5..20]$)**: Trên `random_euclid`, `2-opt` đạt sai lệch thấp nhất (**$0{,}00\%\text{–}3{,}04\%$**, trung bình $3{,}04\%$ tại $n=20$), tiếp theo là `Nearest Neighbor` (**$6{,}13\%\text{–}22{,}45\%$**, $14{,}14\%$ tại $n=20$) và `MST 2-Approx` (**$5{,}76\%\text{–}25{,}33\%$**, luôn nằm rất xa dưới trần lý thuyết $+100\%$). Trên bộ `wc_nn` (bẫy tham lam 1D), `Nearest Neighbor` bị lệch từ **$5{,}45\%$ đến $22{,}84\%$** (đạt $22{,}23\%$ tại $n=12$ và $22{,}84\%$ tại $n=18$), trong khi cả `MST 2-Approx` và `2-opt` đều đạt sai lệch **$0{,}00\%$** trên mọi mức $n \in [6..20]$. Ở $n = 500$, `2-opt` đạt tour ngắn nhất ($17\,251{,}61$), vượt trội so với `Nearest Neighbor` ($20\,994{,}65$) và `MST 2-Approx` ($22\,816{,}16$).
+   - **Ngoại lệ Non-Metric**: Khi phá vỡ bất đẳng thức tam giác (`non_metric` $n=6..10$), bảo chứng $2 \cdot \text{OPT}$ không còn hiệu lực — `MST 2-Approx` bị vọt sai lệch tới **$21\,773{,}78\%$** ($n=6$) và **$28\,090{,}02\%$** ($n=10$), còn `Nearest Neighbor` lệch tới **$2\,166{,}76\%$** ($n=6$).
    - **Bảng khuyến nghị tình huống sử dụng**:
      - **$n \le 11$**: Vét cạn (đơn giản, dễ kiểm chứng) hoặc Nhánh cận.
      - **$12 \le n \le 20$ cần nghiệm tối ưu**: Held–Karp (thời gian ổn định, dự đoán được) hoặc Nhánh cận (khi RAM bị giới hạn vì chỉ tốn $\Theta(n)$).

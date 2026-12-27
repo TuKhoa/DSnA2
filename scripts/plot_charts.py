@@ -1,11 +1,15 @@
 """
-[TV3] Script đọc results/summary.csv và vẽ toàn bộ 6 đồ thị thực nghiệm vào charts/:
-  1. 01_exact_time_log.png       : Thời gian thực thi nhóm chính xác (thang log) + đường lý thuyết
-  2. 02_exact_ops_log.png        : Số phép toán nhóm chính xác (thang log) + đường lý thuyết
-  3. 03_approx_time.png          : Thời gian thực thi nhóm gần đúng (thang log) + đường lý thuyết
-  4. 04_approx_ops.png           : Số phép toán nhóm gần đúng (thang log) + đường lý thuyết
-  5. 05_solution_quality_gap.png : Tỉ lệ sai lệch (%) so với OPT (n<=20) & độ dài tour (n=30..500)
-  6. 06_worst_case_comparison.png: So sánh Average-case vs Worst-case (BnB và Nearest Neighbor)
+[TV3] Script đọc results/summary.csv và vẽ toàn bộ 15 đồ thị thực nghiệm vào charts/:
+  1. 01_exact_time_log.png             : Thời gian thực thi nhóm chính xác (thang log) + đường lý thuyết
+  2. 02_exact_ops_log.png              : Số phép toán nhóm chính xác (thang log) + đường lý thuyết
+  3. 03_approx_time.png                : Thời gian thực thi nhóm gần đúng (thang log) + đường lý thuyết
+  4. 04_approx_ops.png                 : Số phép toán nhóm gần đúng (thang log) + đường lý thuyết
+  5. 05_solution_quality_gap.png       : Tỉ lệ sai lệch (%) so với OPT (n<=20) & độ dài tour (n=30..500)
+  6. 06_worst_case_comparison.png      : So sánh Average-case vs Worst-case (BnB và Nearest Neighbor)
+  7. 07_all_algorithms_compare_log.png : So sánh tổng hợp cả 6 thuật toán (n=5..500, thang log-log)
+  8..13. 08_indiv_<algo>.png           : 6 đồ thị riêng cho từng thuật toán (thời gian & số phép toán + đường lý thuyết)
+  14. 14_non_metric_and_wc_nn.png      : Ngoại lệ Non-Metric (phá bảo chứng 2×OPT) & đối chiếu 3 heuristic trên wc_nn
+  15. 15_tradeoff_speed_vs_quality.png : Đánh đổi Thời gian vs Chất lượng tại n=20 và n=500
 
 Cách chạy mặc định:
   python scripts/plot_charts.py
@@ -19,6 +23,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+import matplotlib.ticker as ticker
 
 
 plt.rcParams.update({
@@ -283,9 +288,296 @@ def plot_worst_case(df: pd.DataFrame, charts_dir: Path) -> None:
     plt.close(fig)
 
 
+def apply_log_x_ticks(ax, ticks=(5, 10, 20, 50, 100, 200, 500)) -> None:
+    """Đặt thang log cho trục n với các nhãn số nguyên dễ đọc."""
+    ax.set_xscale("log")
+    ax.set_xticks(list(ticks))
+    ax.xaxis.set_major_formatter(ticker.ScalarFormatter())
+    ax.xaxis.set_minor_formatter(ticker.NullFormatter())
+
+
+def plot_all_algorithms_compare(df: pd.DataFrame, charts_dir: Path) -> None:
+    """Vẽ biểu đồ so sánh tổng hợp cả 6 thuật toán trên random_euclid (n=5..500)."""
+    sub = df[(df["dataset_type"] == "random_euclid") & (df["valid_runs"] > 0)]
+    algos = [
+        ("BruteForce", "o"),
+        ("HeldKarp", "s"),
+        ("BranchAndBound", "^"),
+        ("NearestNeighbor", "D"),
+        ("TwoOpt", "v"),
+        ("MST2Approx", "P"),
+    ]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.5, 5.5))
+    for algo, marker in algos:
+        d = sub[sub["algorithm"] == algo].sort_values("n")
+        if d.empty:
+            continue
+        ax1.errorbar(
+            d["n"], d["time_ms_mean"],
+            yerr=log_safe_yerr(d["time_ms_mean"].values, d["time_ms_std"].values),
+            marker=marker, markersize=5, capsize=2.5, linewidth=1.8,
+            color=COLORS[algo], label=LABELS[algo]
+        )
+        ax2.errorbar(
+            d["n"], d["ops_mean"],
+            yerr=log_safe_yerr(d["ops_mean"].values, d["ops_std"].values),
+            marker=marker, markersize=5, capsize=2.5, linewidth=1.8,
+            color=COLORS[algo], label=LABELS[algo]
+        )
+
+    for ax in (ax1, ax2):
+        ax.set_yscale("log")
+        apply_log_x_ticks(ax)
+        ax.axvline(20, color="#666666", linestyle=":", linewidth=1.2, alpha=0.8)
+        ax.set_xlabel("Số thành phố (n) [log scale]")
+        ax.legend(fontsize=8.2, loc="best")
+
+    ax1.set_title("So sánh 6 giải thuật: Thời gian thực thi (n = 5..500)")
+    ax1.set_ylabel("Thời gian trung bình (ms) [log scale]")
+    ax2.set_title("So sánh 6 giải thuật: Số phép toán cơ bản (n = 5..500)")
+    ax2.set_ylabel("Số phép toán cơ bản [log scale]")
+
+    fig.tight_layout()
+    fig.savefig(charts_dir / "07_all_algorithms_compare_log.png")
+    plt.close(fig)
+
+
+def plot_single_algorithm_pair(
+    df: pd.DataFrame,
+    charts_dir: Path,
+    algo: str,
+    filename: str,
+    title_prefix: str,
+    theory_fn,
+    theory_label: str,
+    log_x: bool = False,
+    wc_dataset: str | None = None,
+    wc_label: str | None = None,
+) -> None:
+    """Vẽ biểu đồ riêng 2 khung (Thời gian + Số phép toán) kèm đường lý thuyết cho 1 thuật toán."""
+    d = df[(df["dataset_type"] == "random_euclid") & (df["algorithm"] == algo) & (df["valid_runs"] > 0)].sort_values("n")
+    if d.empty:
+        return
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.8, 5.0))
+    n_vals = d["n"].values
+
+    for ax, mean_col, std_col, ylabel, subtitle in (
+        (ax1, "time_ms_mean", "time_ms_std", "Thời gian trung bình (ms) [log scale]", "Thời gian thực thi"),
+        (ax2, "ops_mean", "ops_std", "Số phép toán cơ bản [log scale]", "Số phép toán cơ bản"),
+    ):
+        ax.errorbar(
+            n_vals, d[mean_col],
+            yerr=log_safe_yerr(d[mean_col].values, d[std_col].values),
+            marker="o", capsize=3, linewidth=2,
+            color=COLORS[algo], label=f"{LABELS[algo]} (Random Euclid)"
+        )
+
+        if wc_dataset:
+            d_wc = df[(df["dataset_type"] == wc_dataset) & (df["algorithm"] == algo) & (df["valid_runs"] > 0)].sort_values("n")
+            if not d_wc.empty:
+                ax.errorbar(
+                    d_wc["n"], d_wc[mean_col],
+                    yerr=log_safe_yerr(d_wc[mean_col].values, d_wc[std_col].values),
+                    marker="^", capsize=3, linewidth=1.8,
+                    color="#d62728", label=wc_label or wc_dataset
+                )
+
+        if theory_fn is not None:
+            # Nếu giải thuật chạy tới n=500, lấy nửa sau n>=20 để fit hằng số tránh nhiễu đồng hồ ở n nhỏ
+            fit_mask = n_vals >= 20 if int(n_vals.max()) >= 50 else np.ones(len(n_vals), dtype=bool)
+            t_sub = np.array([theory_fn(int(n)) for n in n_vals[fit_mask]], dtype=float)
+            y_sub = d[mean_col].values[fit_mask]
+            valid = (t_sub > 0) & (y_sub > 0)
+            if np.any(valid):
+                ratios = y_sub[valid] / t_sub[valid]
+                c = float(np.median(ratios[max(0, len(ratios) // 2):]))
+                y_th = np.array([c * theory_fn(int(n)) for n in n_vals], dtype=float)
+                ax.plot(n_vals, y_th, "--", color="#222222", alpha=0.85, linewidth=1.6, label=theory_label)
+
+        ax.set_yscale("log")
+        if log_x:
+            apply_log_x_ticks(ax)
+            ax.set_xlabel("Số thành phố (n) [log scale]")
+        else:
+            ax.set_xlabel("Số thành phố (n)")
+        ax.set_ylabel(ylabel)
+        ax.set_title(f"{title_prefix}: {subtitle}")
+        ax.legend(fontsize=8.5)
+
+    fig.tight_layout()
+    fig.savefig(charts_dir / filename)
+    plt.close(fig)
+
+
+def plot_individual_algorithms(df: pd.DataFrame, charts_dir: Path) -> None:
+    """Xuất 6 biểu đồ riêng (08..13) tương ứng từng thuật toán."""
+    plot_single_algorithm_pair(
+        df, charts_dir, "BruteForce", "08_indiv_brute_force.png",
+        "Vét cạn", lambda n: math.factorial(n - 1), "Lý thuyết c·(n-1)!"
+    )
+    plot_single_algorithm_pair(
+        df, charts_dir, "HeldKarp", "09_indiv_held_karp.png",
+        "Held–Karp", lambda n: (n ** 2) * (2 ** n), "Lý thuyết c·n²·2ⁿ"
+    )
+    plot_single_algorithm_pair(
+        df, charts_dir, "BranchAndBound", "10_indiv_branch_and_bound.png",
+        "Nhánh cận (BnB)", lambda n: (n ** 2) * (2 ** min(n, 20)), "Tham chiếu hàm mũ c·n²·2ⁿ",
+        wc_dataset="wc_bnb", wc_label="BnB trên Worst-Case (cụm rời rạc)"
+    )
+    plot_single_algorithm_pair(
+        df, charts_dir, "NearestNeighbor", "11_indiv_nearest_neighbor.png",
+        "Nearest Neighbor", lambda n: n ** 2, "Lý thuyết c·n²", log_x=True
+    )
+    plot_single_algorithm_pair(
+        df, charts_dir, "TwoOpt", "12_indiv_two_opt.png",
+        "2-opt Local Search", lambda n: n ** 2, "Tham chiếu c·n² (1 lượt quét)", log_x=True
+    )
+    plot_single_algorithm_pair(
+        df, charts_dir, "MST2Approx", "13_indiv_mst_approx.png",
+        "MST 2-Approx", lambda n: n ** 2, "Lý thuyết c·n²", log_x=True
+    )
+
+
+def plot_non_metric_and_wc_nn(df: pd.DataFrame, charts_dir: Path) -> None:
+    """Biểu đồ 14: So sánh sai lệch (%) trên bộ Non-Metric và đối chiếu 3 heuristic trên wc_nn."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.2))
+
+    # Khung trái: non_metric (n=6, 8, 10)
+    nm = df[(df["dataset_type"] == "non_metric") & (df["gap_mean_pct"] >= 0)]
+    sizes = sorted(nm["n"].unique())
+    algos = ["MST2Approx", "NearestNeighbor", "TwoOpt"]
+    short_names = {"MST2Approx": "MST 2-Approx", "NearestNeighbor": "Nearest Neighbor", "TwoOpt": "2-opt"}
+    x = np.arange(len(sizes))
+    width = 0.26
+
+    for idx, algo in enumerate(algos):
+        vals = []
+        for n in sizes:
+            row = nm[(nm["n"] == n) & (nm["algorithm"] == algo)]
+            vals.append(float(row["gap_mean_pct"].iloc[0]) if not row.empty else 0.0)
+        plot_heights = [max(v, 0.7) for v in vals]
+        bars = ax1.bar(
+            x + (idx - 1) * width, plot_heights, width=width,
+            color=COLORS[algo], alpha=0.9, label=short_names[algo]
+        )
+        for bar, real_val in zip(bars, vals):
+            lbl = f"{real_val:,.0f}%" if real_val >= 100 else f"{real_val:.2f}%"
+            ax1.text(
+                bar.get_x() + bar.get_width() / 2.0,
+                bar.get_height() * 1.18,
+                lbl,
+                ha="center", va="bottom", fontsize=7.8, rotation=0
+            )
+
+    ax1.axhline(100.0, color="#444444", linestyle="--", linewidth=1.2, label="Ngưỡng 2×OPT (+100%)")
+    ax1.set_yscale("log")
+    ax1.set_ylim(0.5, 900000)
+    ax1.set_xticks(x)
+    ax1.set_xticklabels([f"n = {n}" for n in sizes])
+    ax1.set_title("Ngoại lệ Non-Metric: Phá vỡ bảo chứng 2×OPT")
+    ax1.set_ylabel("Sai lệch so với OPT (%) [log scale]")
+    ax1.legend(fontsize=8.0, loc="upper center", ncol=2)
+
+    # Khung phải: wc_nn (n=6..20) cho cả 3 thuật toán gần đúng
+    wc = df[(df["dataset_type"] == "wc_nn") & (df["gap_mean_pct"] >= 0)]
+    for algo, marker, ls in (("NearestNeighbor", "o", "-"), ("TwoOpt", "s", "-"), ("MST2Approx", "^", "--")):
+        d = wc[wc["algorithm"] == algo].sort_values("n")
+        if d.empty:
+            continue
+        ax2.errorbar(
+            d["n"], d["gap_mean_pct"], yerr=d["gap_std_pct"],
+            marker=marker, linestyle=ls, capsize=3, linewidth=2,
+            color=COLORS[algo], label=short_names[algo]
+        )
+    ax2.set_ylim(-1.8, 30.5)
+    ax2.set_title("Bộ bẫy tham lam wc_nn (n = 6..20): So sánh 3 heuristic")
+    ax2.set_xlabel("Số thành phố (n)")
+    ax2.set_ylabel("Tỉ lệ sai lệch so với OPT (%)")
+    ax2.legend(fontsize=8.2, loc="upper center", ncol=3)
+
+    fig.tight_layout()
+    fig.savefig(charts_dir / "14_non_metric_and_wc_nn.png")
+    plt.close(fig)
+
+
+def plot_tradeoff_speed_vs_quality(df: pd.DataFrame, charts_dir: Path) -> None:
+    """Biểu đồ 15: Đánh đổi giữa Thời gian chạy và Chất lượng lời giải tại n=20 và n=500."""
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.2))
+
+    # Khung trái: n=20 trên random_euclid (Thời gian [log] vs Sai lệch %)
+    d20 = df[(df["dataset_type"] == "random_euclid") & (df["n"] == 20) & (df["valid_runs"] > 0)]
+    offsets_20 = {
+        "HeldKarp": (-95, 22),
+        "BranchAndBound": (-45, 52),
+        "TwoOpt": (10, 8),
+        "NearestNeighbor": (10, -4),
+        "MST2Approx": (10, -8),
+    }
+    names_20 = {
+        "HeldKarp": "Held–Karp",
+        "BranchAndBound": "Nhánh cận",
+        "TwoOpt": "2-opt",
+        "NearestNeighbor": "Nearest Neighbor",
+        "MST2Approx": "MST 2-Approx",
+    }
+    for algo in ("HeldKarp", "BranchAndBound", "TwoOpt", "NearestNeighbor", "MST2Approx"):
+        row = d20[d20["algorithm"] == algo]
+        if row.empty:
+            continue
+        t_val = float(row["time_ms_mean"].iloc[0])
+        g_val = float(row["gap_mean_pct"].iloc[0])
+        ax1.scatter([t_val], [g_val], s=110, color=COLORS[algo], edgecolors="black", linewidths=0.8, zorder=4)
+        dx, dy = offsets_20[algo]
+        arrow_kw = {"arrowstyle": "-", "color": "#777777", "lw": 0.8} if algo in ("HeldKarp", "BranchAndBound") else None
+        ax1.annotate(
+            f"{names_20[algo]}\n({t_val:.3g} ms | +{g_val:.2f}%)",
+            (t_val, g_val), xytext=(dx, dy), textcoords="offset points",
+            fontsize=8.2, fontweight="medium", arrowprops=arrow_kw
+        )
+    ax1.set_xscale("log")
+    ax1.set_xlim(0.001, 45000)
+    ax1.set_ylim(-2.5, 31)
+    ax1.axhline(0.0, color="#666666", linestyle=":", linewidth=1.0)
+    ax1.set_title("Đánh đổi Tốc độ vs Sai lệch tại n = 20 (Random Euclid)")
+    ax1.set_xlabel("Thời gian trung bình (ms) [log scale]")
+    ax1.set_ylabel("Sai lệch so với OPT (%)")
+
+    # Khung phải: n=500 trên random_euclid (Thời gian [ms] vs Độ dài tour TB)
+    d500 = df[(df["dataset_type"] == "random_euclid") & (df["n"] == 500) & (df["valid_runs"] > 0)]
+    offsets_500 = {
+        "MST2Approx": (10, -6),
+        "NearestNeighbor": (10, -10),
+        "TwoOpt": (-95, 14),
+    }
+    for algo in ("MST2Approx", "NearestNeighbor", "TwoOpt"):
+        row = d500[d500["algorithm"] == algo]
+        if row.empty:
+            continue
+        t_val = float(row["time_ms_mean"].iloc[0])
+        c_val = float(row["cost_mean"].iloc[0])
+        ax2.scatter([t_val], [c_val], s=120, color=COLORS[algo], edgecolors="black", linewidths=0.8, zorder=4)
+        dx, dy = offsets_500[algo]
+        ax2.annotate(
+            f"{names_20[algo]}\n({t_val:.2f} ms | Tour: {c_val:,.0f})",
+            (t_val, c_val), xytext=(dx, dy), textcoords="offset points",
+            fontsize=8.3, fontweight="medium"
+        )
+    ax2.set_xlim(-3, 55)
+    ax2.set_ylim(16000, 24200)
+    ax2.set_title("Đánh đổi Tốc độ vs Độ dài Tour tại n = 500 (Random Euclid)")
+    ax2.set_xlabel("Thời gian trung bình (ms)")
+    ax2.set_ylabel("Tổng độ dài hành trình trung bình")
+
+    fig.tight_layout()
+    fig.savefig(charts_dir / "15_tradeoff_speed_vs_quality.png")
+    plt.close(fig)
+
+
 def main() -> None:
     root = Path(__file__).resolve().parent.parent
-    parser = argparse.ArgumentParser(description="Vẽ 6 đồ thị thực nghiệm TSP từ file summary.csv")
+    parser = argparse.ArgumentParser(description="Vẽ 15 đồ thị thực nghiệm TSP từ file summary.csv")
     parser.add_argument("--summary", type=Path, default=root / "results" / "summary.csv", help="Đường dẫn tới summary.csv")
     parser.add_argument("--charts-dir", type=Path, default=root / "charts", help="Thư mục lưu các file PNG")
     args = parser.parse_args()
@@ -300,7 +592,11 @@ def main() -> None:
     plot_approx_charts(df, args.charts_dir)
     plot_quality_gap(df, args.charts_dir)
     plot_worst_case(df, args.charts_dir)
-    print(f"[DONE] Da ve xong 6 bieu do PNG vao: {args.charts_dir}")
+    plot_all_algorithms_compare(df, args.charts_dir)
+    plot_individual_algorithms(df, args.charts_dir)
+    plot_non_metric_and_wc_nn(df, args.charts_dir)
+    plot_tradeoff_speed_vs_quality(df, args.charts_dir)
+    print(f"[DONE] Da ve xong 15 bieu do PNG vao: {args.charts_dir}")
 
 
 if __name__ == "__main__":
