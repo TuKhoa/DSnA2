@@ -205,7 +205,7 @@ public class WinDemo {{
         CONSOLE_FONT_INFOEX info = new CONSOLE_FONT_INFOEX();
         info.cbSize = (uint)Marshal.SizeOf(typeof(CONSOLE_FONT_INFOEX));
         info.dwFontSizeX = 0;
-        info.dwFontSizeY = 34;
+        info.dwFontSizeY = 24;
         info.FontFamily = 54;
         info.FontWeight = 700;
         info.FaceName = "Consolas";
@@ -240,9 +240,9 @@ function Mark-Scene($id, $title) {{
     Clear-Host
     Write-Host ""
     Write-Host ""
-    Write-Host "==================================================================" -ForegroundColor Cyan
+    Write-Host "============================================================" -ForegroundColor Cyan
     Write-Host "  $title" -ForegroundColor Yellow
-    Write-Host "==================================================================" -ForegroundColor Cyan
+    Write-Host "============================================================" -ForegroundColor Cyan
 }}
 
 # --- CANH 1: Gioi thieu & Ma commit ---
@@ -409,8 +409,9 @@ def record_desktop(repo_root: Path, out_dir: Path) -> None:
         si = subprocess.STARTUPINFO()
         si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         si.wShowWindow = 3  # SW_SHOWMAXIMIZED
+        # Gọi trực tiếp conhost.exe để bỏ qua Windows Terminal (wt.exe), giúp SetCurrentConsoleFontEx có hiệu lực 100%
         ps_proc = subprocess.Popen(
-            ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps_script)],
+            ["conhost.exe", "powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps_script)],
             creationflags=subprocess.CREATE_NEW_CONSOLE,
             startupinfo=si,
         )
